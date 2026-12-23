@@ -132,6 +132,22 @@ export interface TaskHealthStat {
 }
 
 /**
+ * Longest gap in days between two on-time completions. `interval_days` counts
+ * weeks or months for day-anchored tasks.
+ */
+function targetIntervalDays(task: {
+  interval_days: number | null;
+  recurrence_type: string;
+}): number {
+  const n = task.interval_days ?? 1;
+  if (task.recurrence_type === "weekly") return n * 7;
+  // The longest run of n calendar months (31, 62, 92, ...), so that a task done
+  // on the same day every month never counts as overdue
+  if (task.recurrence_type === "monthly") return Math.ceil(n * 30.6);
+  return n;
+}
+
+/**
  * Get task health stats (target vs actual frequency) for recurring tasks.
  */
 export function getTaskHealthStats(
@@ -140,8 +156,16 @@ export function getTaskHealthStats(
 ): TaskHealthStat[] {
   // Get all recurring tasks for user
   const tasks = db
-    .query<{ id: number; name: string; interval_days: number }, [number]>(
-      `SELECT id, name, interval_days FROM tasks WHERE user_id = ? AND is_recurring = 1`,
+    .query<
+      {
+        id: number;
+        name: string;
+        interval_days: number | null;
+        recurrence_type: string;
+      },
+      [number]
+    >(
+      `SELECT id, name, interval_days, recurrence_type FROM tasks WHERE user_id = ? AND is_recurring = 1`,
     )
     .all(userId);
 
@@ -170,6 +194,7 @@ export function getTaskHealthStats(
 
   for (const task of tasks) {
     const dates = completionsByTask.get(task.id) || [];
+    const target_interval_days = targetIntervalDays(task);
     let actual_average_days: number | null = null;
     let overdue_count = 0;
     let longest_overdue_days: number | null = null;
@@ -181,7 +206,7 @@ export function getTaskHealthStats(
           (dates[i].getTime() - dates[i - 1].getTime()) / MS_PER_DAY;
         total_diff += diffDays;
 
-        const overdueDays = diffDays - task.interval_days;
+        const overdueDays = diffDays - target_interval_days;
         if (overdueDays > 0) {
           overdue_count++;
           if (
@@ -198,7 +223,7 @@ export function getTaskHealthStats(
     stats.push({
       task_id: task.id,
       task_name: task.name,
-      target_interval_days: task.interval_days,
+      target_interval_days,
       actual_average_days: actual_average_days
         ? Math.round(actual_average_days * 10) / 10
         : null,

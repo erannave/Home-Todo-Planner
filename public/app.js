@@ -238,14 +238,12 @@ function app() {
 
     get taskStats() {
       const stats = {
-        overdue: 0,
-        pending: 0,
+        actionNeeded: 0,
         done: 0,
         total: this.tasks.length,
       };
       for (const task of this.tasks) {
-        if (task.status === "overdue") stats.overdue++;
-        else if (task.status === "pending") stats.pending++;
+        if (this.needsAction(task)) stats.actionNeeded++;
         else if (task.status === "done") stats.done++;
       }
       return stats;
@@ -255,9 +253,7 @@ function app() {
       let filtered = this.tasks;
       if (this.filterStatus !== "all") {
         if (this.filterStatus === "action-needed") {
-          filtered = filtered.filter(
-            (t) => t.status === "overdue" || t.status === "pending",
-          );
+          filtered = filtered.filter((t) => this.needsAction(t));
         } else {
           filtered = filtered.filter((t) => t.status === this.filterStatus);
         }
@@ -332,6 +328,10 @@ function app() {
       const isDueToday =
         (task.is_recurring || task.due_date) && this.getDaysUntilDue(task) <= 0;
       return isDueToday ? "due" : "upcoming";
+    },
+
+    needsAction(task) {
+      return ["overdue", "due"].includes(this.statusTone(task));
     },
 
     getStatusText(task) {

@@ -95,7 +95,7 @@
                 <svg class="icon hidden sm:block text-red-600" aria-hidden="true"><use href="#i-alert" /></svg>
                 Action needed
               </span>
-              <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.overdue + taskStats.pending"></span>
+              <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.actionNeeded"></span>
             </button>
             <button @click="filterStatus = filterStatus === 'done' ? 'all' : 'done'" aria-label="Filter completed tasks" :aria-pressed="filterStatus === 'done'"
               class="card px-3 py-3 sm:px-4 text-left transition-colors"

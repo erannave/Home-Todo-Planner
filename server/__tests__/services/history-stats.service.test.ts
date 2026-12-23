@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   getDayOfWeekStats,
+  getTaskHealthStats,
   getWeeklyStats,
 } from "../../services/history-stats.service";
 import {
@@ -198,5 +199,74 @@ describe("getDayOfWeekStats", () => {
     expect(stats[5].name).toBe("Friday");
     expect(stats[6].day).toBe(6);
     expect(stats[6].name).toBe("Saturday");
+  });
+});
+
+describe("getTaskHealthStats", () => {
+  function healthOf(
+    task: Parameters<typeof createTestTask>[2],
+    completedOn: string[],
+  ) {
+    const db = createTestDb();
+    const userId = createTestUser(db);
+    const taskId = createTestTask(db, userId, task);
+    for (const day of completedOn) {
+      createTestCompletion(db, taskId, { completed_at: `${day}T12:00:00Z` });
+    }
+    return getTaskHealthStats(userId, db)[0];
+  }
+
+  test("measures interval tasks in days", () => {
+    const stat = healthOf({ interval_days: 3 }, ["2026-06-01", "2026-06-06"]);
+
+    expect(stat.target_interval_days).toBe(3);
+    expect(stat.actual_average_days).toBe(5);
+    expect(stat.overdue_count).toBe(1);
+    expect(stat.longest_overdue_days).toBe(2);
+  });
+
+  test("measures weekly tasks in weeks", () => {
+    const task = { recurrence_type: "weekly", recurrence_day: 1 };
+    const weekly = healthOf({ ...task, interval_days: 1 }, [
+      "2026-06-01",
+      "2026-06-08",
+      "2026-06-15",
+    ]);
+
+    expect(weekly.target_interval_days).toBe(7);
+    expect(weekly.overdue_count).toBe(0);
+    expect(
+      healthOf({ ...task, interval_days: 2 }, []).target_interval_days,
+    ).toBe(14);
+  });
+
+  test("never counts a monthly task done on its day as overdue", () => {
+    const task = { recurrence_type: "monthly", recurrence_day: 1 };
+    const monthly = healthOf({ ...task, interval_days: 1 }, [
+      "2026-06-01",
+      "2026-07-01",
+      "2026-08-01",
+      "2026-09-01",
+    ]);
+    // July and August are the longest pair of consecutive months
+    const bimonthly = healthOf({ ...task, interval_days: 2 }, [
+      "2026-07-01",
+      "2026-09-01",
+    ]);
+
+    expect(monthly.target_interval_days).toBe(31);
+    expect(monthly.overdue_count).toBe(0);
+    expect(bimonthly.target_interval_days).toBe(62);
+    expect(bimonthly.overdue_count).toBe(0);
+  });
+
+  test("still flags a monthly task that is done late", () => {
+    const stat = healthOf(
+      { recurrence_type: "monthly", recurrence_day: 1, interval_days: 1 },
+      ["2026-06-01", "2026-07-11"],
+    );
+
+    expect(stat.overdue_count).toBe(1);
+    expect(stat.longest_overdue_days).toBe(9);
   });
 });
