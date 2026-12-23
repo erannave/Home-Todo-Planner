@@ -61,7 +61,9 @@ export function createTestTask(
     category_id?: number | null;
     assigned_member_id?: number | null;
     last_completed_at?: string | null;
-    postpone_days?: number;
+    postponed_until?: string | null;
+    last_due_on?: string | null;
+    created_at?: string;
     recurrence_type?: string;
     recurrence_day?: number | null;
   } = {},
@@ -75,14 +77,16 @@ export function createTestTask(
     category_id = null,
     assigned_member_id = null,
     last_completed_at = null,
-    postpone_days = 0,
+    postponed_until = null,
+    last_due_on = null,
+    created_at = new Date().toISOString().slice(0, 19).replace("T", " "),
     recurrence_type = "interval",
     recurrence_day = null,
   } = options;
 
   const result = db.run(
-    `INSERT INTO tasks (user_id, name, notes, interval_days, is_recurring, due_date, category_id, assigned_member_id, last_completed_at, postpone_days, recurrence_type, recurrence_day)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO tasks (user_id, name, notes, interval_days, is_recurring, due_date, category_id, assigned_member_id, last_completed_at, postponed_until, last_due_on, created_at, recurrence_type, recurrence_day)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       name,
@@ -93,7 +97,9 @@ export function createTestTask(
       category_id,
       assigned_member_id,
       last_completed_at,
-      postpone_days,
+      postponed_until,
+      last_due_on,
+      created_at,
       recurrence_type,
       recurrence_day,
     ],

@@ -40,41 +40,100 @@ export function getHistoryEntry(
     .get(entryId, userId);
 }
 
+interface CompletionState {
+  completed_at: string;
+  due_on: string | null;
+}
+
+/**
+ * Delete a completion. Deleting the latest one also undoes it: the task gets
+ * back the due date and postponement it had before.
+ */
 export function deleteHistoryEntry(
   entryId: number,
   taskId: number,
   db: Database = defaultDb,
 ): void {
-  db.run("DELETE FROM task_completions WHERE id = ?", [entryId]);
+  db.transaction(() => {
+    const entry = db
+      .query<
+        { completed_at: string; postponed_until: string | null },
+        [number]
+      >(
+        "SELECT completed_at, postponed_until FROM task_completions WHERE id = ?",
+      )
+      .get(entryId);
+    const task = db
+      .query<
+        {
+          last_completed_at: string | null;
+          cleared_completed_at: string | null;
+          cleared_due_on: string | null;
+        },
+        [number]
+      >(
+        `SELECT last_completed_at, cleared_completed_at, cleared_due_on
+         FROM tasks WHERE id = ?`,
+      )
+      .get(taskId);
+    if (!entry || !task) return;
 
-  // Update the task's last_completed_at to the previous completion, if any
-  const previousCompletion = db
-    .query<{ completed_at: string }, [number]>(
-      `SELECT completed_at FROM task_completions
-       WHERE task_id = ? ORDER BY completed_at DESC LIMIT 1`,
-    )
-    .get(taskId);
+    db.run("DELETE FROM task_completions WHERE id = ?", [entryId]);
 
-  db.run("UPDATE tasks SET last_completed_at = ? WHERE id = ?", [
-    previousCompletion?.completed_at || null,
-    taskId,
-  ]);
+    const wasLatest =
+      !task.last_completed_at ||
+      new Date(entry.completed_at) >= new Date(task.last_completed_at);
+    if (!wasLatest) return;
+
+    let latest = db
+      .query<CompletionState, [number]>(
+        `SELECT completed_at, due_on FROM task_completions
+         WHERE task_id = ? ORDER BY completed_at DESC, id DESC LIMIT 1`,
+      )
+      .get(taskId);
+    if (
+      task.cleared_completed_at &&
+      (!latest ||
+        new Date(task.cleared_completed_at) > new Date(latest.completed_at))
+    ) {
+      latest = {
+        completed_at: task.cleared_completed_at,
+        due_on: task.cleared_due_on,
+      };
+    }
+
+    // Keep a postponement that was made after the deleted completion
+    db.run(
+      `UPDATE tasks SET last_completed_at = ?, last_due_on = ?,
+         postponed_until = COALESCE(postponed_until, ?)
+       WHERE id = ?`,
+      [
+        latest?.completed_at ?? null,
+        latest?.due_on ?? null,
+        entry.postponed_until,
+        taskId,
+      ],
+    );
+  })();
 }
 
+/** Delete all completions, but keep every task's schedule as it is. */
 export function clearHistoryForUser(
   userId: number,
   db: Database = defaultDb,
 ): void {
-  // Delete all completions for tasks owned by this user
-  db.run(
-    `DELETE FROM task_completions WHERE task_id IN (
-      SELECT id FROM tasks WHERE user_id = ?
-    )`,
-    [userId],
-  );
-
-  // Reset last_completed_at for all user's tasks
-  db.run("UPDATE tasks SET last_completed_at = NULL WHERE user_id = ?", [
-    userId,
-  ]);
+  db.transaction(() => {
+    db.run(
+      `DELETE FROM task_completions WHERE task_id IN (
+        SELECT id FROM tasks WHERE user_id = ?
+      )`,
+      [userId],
+    );
+    db.run(
+      `UPDATE tasks SET cleared_completed_at = last_completed_at,
+         cleared_due_on = last_due_on
+       WHERE user_id = ?`,
+      [userId],
+    );
+  })();
 }

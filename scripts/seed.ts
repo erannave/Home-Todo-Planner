@@ -149,6 +149,26 @@ if (!hasData) {
     "INSERT INTO task_completions (task_id, completed_by_member_id, completed_at, notes) VALUES (?, ?, ?, ?)",
   );
 
+  // The latest completions, matching last_completed_at above
+  insertCompletion.run(
+    t1.lastInsertRowid,
+    members[0].id,
+    yesterday.toISOString(),
+    null,
+  );
+  insertCompletion.run(
+    t2.lastInsertRowid,
+    null,
+    threeDaysAgo.toISOString(),
+    null,
+  );
+  insertCompletion.run(
+    t3.lastInsertRowid,
+    members[1].id,
+    weekAgo.toISOString(),
+    null,
+  );
+
   // Clean kitchen counters (Interval 1) - actually done every ~1.5 days on average (unhealthy)
   let d = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
   while (d < yesterday) {

@@ -8,4 +8,5 @@ services:
       - ./data:/app/data
     environment:
       - MAIN_USER=${MAIN_USER:-}
+      - TZ=${TZ:-UTC}
     restart: unless-stopped

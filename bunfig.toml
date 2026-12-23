@@ -5,3 +5,7 @@ ignorePatterns = ["public/index.html"]
 [lint.globals]
 # Loaded from a CDN in public/index.html
 Chart = "readonly"
+
+[test]
+# Points the default database at memory, so tests never touch data/chores.db
+preload = ["./server/__tests__/preload.ts"]

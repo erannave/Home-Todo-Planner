@@ -22,7 +22,8 @@ This is a task management app with recurring tasks.
 
 - `server/index.ts` - Hono API routes (thin routing layer)
 - `server/main.ts` - Entry point of the compiled executable; `server healthcheck` probes a running server
-- `server/db.ts` - SQLite schema initialization
+- `server/db.ts` - Opens the database
+- `server/schema.ts` - Schema, migrations and foreign key enforcement; tests use it too
 - `server/types.ts` - Shared TypeScript type definitions
 - `server/config.ts` - Environment configuration (MAIN_USER, PORT)
 - `server/services/` - Business logic layer:
@@ -40,7 +41,9 @@ This is a task management app with recurring tasks.
 **Data Model:**
 
 - The app shows one profile. Rows still carry `user_id` because older databases can hold several users; `MAIN_USER` picks which one
-- Tasks have `interval_days` for recurrence and computed status (done/pending/overdue based on `last_completed_at`)
+- Task status is computed, never stored: done, upcoming (never completed, not due yet), pending (due today) or overdue
+- Due dates must follow from stored dates, never from the current day, or a task never comes due. `last_due_on` is the due date the last completion was for; a late completion leaves the next scheduled weekday or day of month due
+- For recurring tasks, `due_date` is the optional first due date
 - Task completions form an audit trail of who completed what
 
 **Auth:** None. Anyone who can reach the app has full access, so exposed deployments need an authenticating proxy. Do not add permissive CORS; `csrf()` guards the API against other websites.

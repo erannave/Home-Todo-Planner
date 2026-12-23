@@ -87,7 +87,7 @@
           </div>
 
           <!-- Stats -->
-          <div class="grid grid-cols-3 gap-2 sm:gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             <button @click="filterStatus = filterStatus === 'action-needed' ? 'all' : 'action-needed'" aria-label="Filter tasks needing immediate action" :aria-pressed="filterStatus === 'action-needed'"
               class="card px-3 py-3 sm:px-4 text-left transition-colors"
               :class="filterStatus === 'action-needed' ? 'border-red-400 bg-red-50' : 'hover:border-slate-300'">
@@ -96,6 +96,15 @@
                 Action needed
               </span>
               <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.actionNeeded"></span>
+            </button>
+            <button @click="filterStatus = filterStatus === 'upcoming' ? 'all' : 'upcoming'" aria-label="Filter upcoming tasks" :aria-pressed="filterStatus === 'upcoming'"
+              class="card px-3 py-3 sm:px-4 text-left transition-colors"
+              :class="filterStatus === 'upcoming' ? 'border-slate-500 bg-slate-100' : 'hover:border-slate-300'">
+              <span class="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
+                <svg class="icon hidden sm:block text-slate-500" aria-hidden="true"><use href="#i-calendar" /></svg>
+                Upcoming
+              </span>
+              <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.upcoming"></span>
             </button>
             <button @click="filterStatus = filterStatus === 'done' ? 'all' : 'done'" aria-label="Filter completed tasks" :aria-pressed="filterStatus === 'done'"
               class="card px-3 py-3 sm:px-4 text-left transition-colors"
@@ -158,8 +167,8 @@
                           class="flex items-center justify-center shrink-0 w-9 h-9 rounded-full border-2 transition-colors hover:bg-green-600 hover:border-green-600 hover:text-white"
                           :class="{
                             'border-green-100 bg-green-100 text-green-700': task.status === 'done',
-                            'border-slate-300 bg-white text-slate-400': statusTone(task) === 'upcoming',
-                            'border-amber-400 bg-white text-slate-400': statusTone(task) === 'due',
+                            'border-slate-300 bg-white text-slate-400': task.status === 'upcoming',
+                            'border-amber-400 bg-white text-slate-400': task.status === 'pending',
                             'border-red-400 bg-white text-slate-400': task.status === 'overdue'
                           }" aria-label="Mark done" title="Mark done"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></button>
 
@@ -169,8 +178,8 @@
                           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-1 text-xs text-slate-600">
                             <span class="badge" :class="{
                                 'bg-green-50 text-green-800': task.status === 'done',
-                                'bg-slate-100 text-slate-700': statusTone(task) === 'upcoming',
-                                'bg-amber-100 text-amber-900': statusTone(task) === 'due',
+                                'bg-slate-100 text-slate-700': task.status === 'upcoming',
+                                'bg-amber-100 text-amber-900': task.status === 'pending',
                                 'bg-red-50 text-red-700': task.status === 'overdue'
                               }" x-text="getStatusText(task)"></span>
                             <span x-show="group.id === 'all' && task.category_name" class="inline-flex items-center gap-1.5">
@@ -222,7 +231,7 @@
                             :max="new Date().toISOString().split('T')[0]" class="field field-sm">
                           <div class="flex gap-2 ml-auto">
                             <button @click="completingTaskId = null; selectedMemberId = ''; showDatePicker = false; customCompletionDate = ''" class="btn btn-secondary">Cancel</button>
-                            <button @click="completeTask(task.id)" class="btn bg-green-700 text-white hover:bg-green-800">Confirm</button>
+                            <button @click="saveOnce(() => completeTask(task.id))" :disabled="saving" class="btn bg-green-700 text-white hover:bg-green-800">Confirm</button>
                           </div>
                         </div>
                       </template>
@@ -447,10 +456,12 @@
         <svg x-show="toast.type === 'success'" class="icon w-5 h-5 text-green-400" aria-hidden="true"><use href="#i-check" /></svg>
         <svg x-show="toast.type === 'error'" class="icon w-5 h-5 text-red-400" aria-hidden="true"><use href="#i-alert" /></svg>
         <span x-text="toast.message"></span>
+        <button x-show="toast.undoId" @click="saveOnce(() => undoCompletion())" :disabled="saving"
+          class="-my-1.5 -mr-2 ml-auto px-2.5 py-1.5 rounded-lg font-semibold text-blue-300 hover:bg-white/10 hover:text-white">Undo</button>
       </div>
 
       <!-- Loading Indicator -->
-      <div x-show="loading" x-transition.opacity.delay.200ms
+      <div x-show="loading && loadingMessage" x-transition.opacity.delay.200ms
         class="fixed top-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg border bg-white shadow-md text-sm text-slate-600">
         <span class="w-4 h-4 rounded-full border-2 border-slate-200 border-t-brand animate-spin"></span>
         <span x-text="loadingMessage"></span>
@@ -483,7 +494,7 @@
           <button @click="showTaskModal = false" aria-label="Close modal"
             class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="saveTask()" class="modal-body">
+        <form @submit.prevent="saveOnce(() => saveTask())" class="modal-body">
           <div>
             <label for="task-name" class="label">Task Name *</label>
             <input id="task-name" type="text" x-model="taskForm.name" required
@@ -495,7 +506,8 @@
               class="w-4 h-4 accent-brand">
             <label for="task-recurring" class="text-sm font-medium text-slate-700">Recurring task</label>
           </div>
-          <div x-show="taskForm.is_recurring" class="space-y-3">
+          <!-- Browsers also validate hidden inputs and then block saving without a message, so disable them -->
+          <fieldset x-show="taskForm.is_recurring" :disabled="!taskForm.is_recurring" class="space-y-3">
             <div>
               <label for="task-recurrence-type" class="label">Recurrence</label>
               <select id="task-recurrence-type" x-model="taskForm.recurrence_type"
@@ -506,24 +518,24 @@
               </select>
             </div>
 
-            <div x-show="taskForm.recurrence_type === 'interval'">
+            <fieldset x-show="taskForm.recurrence_type === 'interval'" :disabled="taskForm.recurrence_type !== 'interval'">
               <label for="task-interval" class="label">Repeat Every (days)
                 *</label>
               <input id="task-interval" type="number" x-model.number="taskForm.interval_days"
-                :required="taskForm.is_recurring && taskForm.recurrence_type === 'interval'" min="1"
+                required min="1"
                 class="field">
-            </div>
+            </fieldset>
 
-            <div x-show="taskForm.recurrence_type === 'weekly'" class="space-y-3">
+            <fieldset x-show="taskForm.recurrence_type === 'weekly'" :disabled="taskForm.recurrence_type !== 'weekly'" class="space-y-3">
               <div>
                 <label for="task-interval-weeks" class="label">Every N
                   week(s)</label>
-                <input id="task-interval-weeks" type="number" x-model.number="taskForm.interval_days" min="1"
+                <input id="task-interval-weeks" type="number" x-model.number="taskForm.interval_days" required min="1"
                   class="field">
               </div>
               <div>
                 <label for="task-weekday" class="label">On weekday</label>
-                <select id="task-weekday" x-model.number="taskForm.recurrence_day"
+                <select id="task-weekday" x-model.number="taskForm.recurrence_weekday"
                   class="field">
                   <option value="0">Sunday</option>
                   <option value="1">Monday</option>
@@ -534,27 +546,30 @@
                   <option value="6">Saturday</option>
                 </select>
               </div>
-            </div>
+            </fieldset>
 
-            <div x-show="taskForm.recurrence_type === 'monthly'" class="space-y-3">
+            <fieldset x-show="taskForm.recurrence_type === 'monthly'" :disabled="taskForm.recurrence_type !== 'monthly'" class="space-y-3">
               <div>
                 <label for="task-interval-months" class="label">Every N
                   month(s)</label>
-                <input id="task-interval-months" type="number" x-model.number="taskForm.interval_days" min="1"
+                <input id="task-interval-months" type="number" x-model.number="taskForm.interval_days" required min="1"
                   class="field">
               </div>
               <div>
                 <label for="task-day-of-month" class="label">On day of
                   month</label>
-                <input id="task-day-of-month" type="number" x-model.number="taskForm.recurrence_day" min="1" max="31"
+                <input id="task-day-of-month" type="number" x-model.number="taskForm.recurrence_month_day" required min="1" max="31"
                   class="field">
               </div>
-            </div>
-          </div>
-          <div x-show="!taskForm.is_recurring">
-            <label for="task-due-date" class="label">Due Date (optional)</label>
+            </fieldset>
+          </fieldset>
+          <!-- After the first completion, the schedule alone decides the due date -->
+          <div x-show="!taskForm.is_recurring || !taskForm.was_completed">
+            <label for="task-due-date" class="label" x-text="taskForm.is_recurring ? 'First Due Date (optional)' : 'Due Date (optional)'"></label>
             <input id="task-due-date" type="date" x-model="taskForm.due_date"
               class="field">
+            <p x-show="taskForm.is_recurring" class="mt-1.5 text-sm text-slate-500"
+              x-text="taskForm.recurrence_type === 'interval' ? 'Leave empty to start today.' : 'Starts on the first scheduled day on or after this date, or after today if empty.'"></p>
           </div>
           <div>
             <label for="task-category" class="label">Category</label>
@@ -585,7 +600,7 @@
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showTaskModal = false"
               class="btn btn-secondary">Cancel</button>
-            <button type="submit"
+            <button type="submit" :disabled="saving"
               class="btn btn-primary"
               x-text="editingTaskId ? 'Save Changes' : 'Create Task'"></button>
           </div>
@@ -611,7 +626,7 @@
           <button @click="showPostponeModal = false" aria-label="Close modal"
             class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="postponeAllTasks()" class="modal-body">
+        <form @submit.prevent="saveOnce(() => postponeAllTasks())" class="modal-body">
           <div>
             <label for="postpone-days" class="label">Days to postpone</label>
             <input id="postpone-days" type="number" x-model.number="postponeDays" required min="1"
@@ -621,7 +636,7 @@
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showPostponeModal = false"
               class="btn btn-secondary">Cancel</button>
-            <button type="submit"
+            <button type="submit" :disabled="saving"
               class="btn btn-primary">Postpone</button>
           </div>
         </form>
@@ -646,7 +661,7 @@
           <button @click="showCategoryModal = false" aria-label="Close modal"
             class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="saveCategory()" class="modal-body">
+        <form @submit.prevent="saveOnce(() => saveCategory())" class="modal-body">
           <div>
             <label for="category-name" class="label">Name *</label>
             <input id="category-name" type="text" x-model="categoryForm.name" required
@@ -669,7 +684,7 @@
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showCategoryModal = false"
               class="btn btn-secondary">Cancel</button>
-            <button type="submit"
+            <button type="submit" :disabled="saving"
               class="btn btn-primary"
               x-text="editingCategoryId ? 'Save Changes' : 'Create Category'"></button>
           </div>
@@ -695,7 +710,7 @@
           <button @click="showMemberModal = false" aria-label="Close modal"
             class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="saveMember()" class="modal-body">
+        <form @submit.prevent="saveOnce(() => saveMember())" class="modal-body">
           <div>
             <label for="member-name" class="label">Name *</label>
             <input id="member-name" type="text" x-model="memberForm.name" required
@@ -705,7 +720,7 @@
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showMemberModal = false"
               class="btn btn-secondary">Cancel</button>
-            <button type="submit"
+            <button type="submit" :disabled="saving"
               class="btn btn-primary"
               x-text="editingMemberId ? 'Save Changes' : 'Add Member'"></button>
           </div>

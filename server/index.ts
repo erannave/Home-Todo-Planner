@@ -36,6 +36,7 @@ import {
   getTasksForUser,
   postponeAllRecurringTasks,
   updateTask,
+  validateCompletionDate,
   validateTaskData,
 } from "./services/task.service";
 
@@ -116,8 +117,13 @@ app.post("/api/tasks/:id/complete", async (c) => {
   }
 
   const data = await c.req.json<CompleteTaskData>();
-  completeTask(id, data);
-  return c.json({ success: true });
+  const validation = validateCompletionDate(data.completed_at);
+  if (!validation.valid) {
+    return c.json({ error: validation.error }, 400);
+  }
+
+  const completionId = completeTask(id, data);
+  return c.json({ success: true, completion_id: completionId });
 });
 
 // Completion history

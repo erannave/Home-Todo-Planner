@@ -22,7 +22,10 @@ const CHART_COLORS = {
 };
 const HISTORY_PREVIEW_COUNT = 20;
 const TOAST_DURATION_MS = 3000;
+const UNDO_DURATION_MS = 8000;
 const ERROR_DURATION_MS = 5000;
+const DAY_CHECK_INTERVAL_MS = 30 * 1000;
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 function pluralize(n, unit) {
   return `${n} ${unit}${n === 1 ? "" : "s"}`;
@@ -64,6 +67,12 @@ function app() {
     filterMember: "all",
     groupByCategory: true,
     completingTaskId: null,
+    // True while a change is being sent, so a double click can't send it twice
+    saving: false,
+    // Reactive, so that the date in the header changes at midnight
+    today: new Date().toDateString(),
+    lastLoadId: 0,
+    lastLoadTime: 0,
     selectedMemberId: "",
     customCompletionDate: "",
     showDatePicker: false,
@@ -84,7 +93,9 @@ function app() {
       is_recurring: true,
       due_date: "",
       recurrence_type: "interval",
-      recurrence_day: 1,
+      recurrence_weekday: 1,
+      recurrence_month_day: 1,
+      was_completed: false,
     },
     categoryForm: { name: "", color: DEFAULT_CATEGORY_COLOR },
     memberForm: { name: "" },
@@ -94,7 +105,8 @@ function app() {
     loaded: false,
     loadingMessage: "",
     errorMessage: "",
-    toast: { show: false, message: "", type: "success" },
+    toast: { show: false, message: "", type: "success", undoId: null },
+    toastTimer: null,
 
     // Confirm modal state
     confirmModal: {
@@ -116,11 +128,26 @@ function app() {
     dayOfWeekChart: null,
     taskHealthChart: null,
 
-    showToast(message, type = "success") {
-      this.toast = { show: true, message, type };
-      setTimeout(() => {
-        this.toast.show = false;
-      }, TOAST_DURATION_MS);
+    // With `undoId`, the ID of a history entry, the toast offers to delete it
+    showToast(message, type = "success", undoId = null) {
+      clearTimeout(this.toastTimer);
+      this.toast = { show: true, message, type, undoId };
+      this.toastTimer = setTimeout(
+        () => {
+          this.toast.show = false;
+        },
+        undoId ? UNDO_DURATION_MS : TOAST_DURATION_MS,
+      );
+    },
+
+    async saveOnce(save) {
+      if (this.saving) return;
+      this.saving = true;
+      try {
+        await save();
+      } finally {
+        this.saving = false;
+      }
     },
 
     showError(msg) {
@@ -191,12 +218,35 @@ function app() {
       this.$watch("filterMember", () => this.savePreferences());
       this.$watch("groupByCategory", () => this.savePreferences());
 
+      document.addEventListener("visibilitychange", () =>
+        this.refreshInBackground(),
+      );
+      window.addEventListener("focus", () => this.refreshInBackground());
+      setInterval(() => {
+        const isNewDay = this.today !== new Date().toDateString();
+        const isStale = Date.now() - this.lastLoadTime >= REFRESH_INTERVAL_MS;
+        if (isNewDay || isStale) this.refreshInBackground();
+      }, DAY_CHECK_INTERVAL_MS);
+
       await this.loadData();
     },
 
-    async loadData() {
+    // Picks up a new day and changes made on other devices
+    async refreshInBackground() {
+      // Returning to a tab fires both events; while saving, a load follows anyway
+      if (document.hidden || this.saving || this.loading) return;
+      await this.loadData({ silent: true });
+      if (this.currentPage === "history") {
+        await this.loadHistoryStats({ silent: true });
+      }
+    },
+
+    async loadData({ silent = false } = {}) {
+      const loadId = ++this.lastLoadId;
+      this.today = new Date().toDateString();
+      this.lastLoadTime = Date.now();
       this.loading = true;
-      this.loadingMessage = "Loading data...";
+      this.loadingMessage = silent ? "" : "Loading data...";
       try {
         const [tasksRes, categoriesRes, membersRes, historyRes] =
           await Promise.all([
@@ -215,16 +265,30 @@ function app() {
           throw new Error("Failed to load data");
         }
 
-        this.tasks = await tasksRes.json();
-        this.categories = await categoriesRes.json();
-        this.members = await membersRes.json();
-        this.history = await historyRes.json();
+        const [tasks, categories, members, history] = await Promise.all([
+          tasksRes.json(),
+          categoriesRes.json(),
+          membersRes.json(),
+          historyRes.json(),
+        ]);
+        // A newer load may have finished first
+        if (loadId !== this.lastLoadId) return;
+
+        this.tasks = tasks;
+        this.categories = categories;
+        this.members = members;
+        this.history = history;
       } catch {
-        this.showError("Failed to load data. Please refresh the page.");
+        // In the background, e.g. offline, the data on screen stays useful
+        if (!silent && loadId === this.lastLoadId) {
+          this.showError("Failed to load data. Please refresh the page.");
+        }
       } finally {
-        this.loading = false;
-        this.loaded = true;
-        this.loadingMessage = "";
+        if (loadId === this.lastLoadId) {
+          this.loading = false;
+          this.loaded = true;
+          this.loadingMessage = "";
+        }
       }
     },
 
@@ -239,12 +303,14 @@ function app() {
     get taskStats() {
       const stats = {
         actionNeeded: 0,
+        upcoming: 0,
         done: 0,
         total: this.tasks.length,
       };
       for (const task of this.tasks) {
         if (this.needsAction(task)) stats.actionNeeded++;
-        else if (task.status === "done") stats.done++;
+        else if (task.status === "upcoming") stats.upcoming++;
+        else stats.done++;
       }
       return stats;
     },
@@ -273,7 +339,7 @@ function app() {
         }
       }
       return filtered.sort((a, b) => {
-        const order = { overdue: 0, pending: 1, done: 2 };
+        const order = { overdue: 0, pending: 1, upcoming: 2, done: 3 };
         return (
           order[a.status] - order[b.status] || this.dueTime(a) - this.dueTime(b)
         );
@@ -281,7 +347,7 @@ function app() {
     },
 
     get todayLabel() {
-      return new Date().toLocaleDateString(undefined, {
+      return new Date(this.today).toLocaleDateString(undefined, {
         weekday: "long",
         month: "long",
         day: "numeric",
@@ -322,16 +388,8 @@ function app() {
       return new Date(task.next_due).setHours(0, 0, 0, 0);
     },
 
-    // Pending also covers one-time tasks that are not due yet; only today's stand out
-    statusTone(task) {
-      if (task.status !== "pending") return task.status;
-      const isDueToday =
-        (task.is_recurring || task.due_date) && this.getDaysUntilDue(task) <= 0;
-      return isDueToday ? "due" : "upcoming";
-    },
-
     needsAction(task) {
-      return ["overdue", "due"].includes(this.statusTone(task));
+      return ["overdue", "pending"].includes(task.status);
     },
 
     getStatusText(task) {
@@ -504,6 +562,8 @@ function app() {
     },
 
     async completeTask(id) {
+      // The first click closes the form, so a late second one finds no task
+      if (this.completingTaskId !== id) return;
       const body = { completed_by_member_id: this.selectedMemberId || null };
       if (this.customCompletionDate) {
         body.completed_at = this.customCompletionDate;
@@ -515,7 +575,8 @@ function app() {
           body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error("Failed to complete task");
-        this.showToast("Task marked as done!");
+        const { completion_id } = await res.json();
+        this.showToast("Task marked as done!", "success", completion_id);
 
         // Fireworks animation
         if (typeof window.confetti === "function") {
@@ -535,6 +596,20 @@ function app() {
       await this.loadData();
     },
 
+    async undoCompletion() {
+      const id = this.toast.undoId;
+      if (!id) return;
+      try {
+        const res = await fetch(`/api/history/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("Failed to undo");
+        this.showToast("Completion undone");
+      } catch {
+        this.showToast("Failed to undo", "error");
+      }
+      await this.loadData();
+      if (this.currentPage === "history") await this.loadHistoryStats();
+    },
+
     openTaskModal() {
       this.editingTaskId = null;
       this.taskForm = {
@@ -546,7 +621,9 @@ function app() {
         is_recurring: true,
         due_date: "",
         recurrence_type: "interval",
-        recurrence_day: 1,
+        recurrence_weekday: 1,
+        recurrence_month_day: 1,
+        was_completed: false,
       };
       this.showTaskModal = true;
     },
@@ -562,12 +639,17 @@ function app() {
         is_recurring: !!task.is_recurring,
         due_date: task.due_date || "",
         recurrence_type: task.recurrence_type || "interval",
-        recurrence_day: task.recurrence_day ?? 1,
+        recurrence_weekday:
+          task.recurrence_type === "weekly" ? (task.recurrence_day ?? 1) : 1,
+        recurrence_month_day:
+          task.recurrence_type === "monthly" ? (task.recurrence_day ?? 1) : 1,
+        was_completed: !!task.last_completed_at,
       };
       this.showTaskModal = true;
     },
 
     async saveTask() {
+      if (!this.showTaskModal) return;
       const recurrenceType = this.taskForm.is_recurring
         ? this.taskForm.recurrence_type
         : "interval";
@@ -578,16 +660,15 @@ function app() {
           ? this.taskForm.interval_days
           : null,
         is_recurring: this.taskForm.is_recurring,
-        due_date: this.taskForm.is_recurring
-          ? null
-          : this.taskForm.due_date || null,
+        due_date: this.taskForm.due_date || null,
         category_id: this.taskForm.category_id || null,
         assigned_member_id: this.taskForm.assigned_member_id || null,
         recurrence_type: recurrenceType,
         recurrence_day:
-          recurrenceType === "weekly" || recurrenceType === "monthly"
-            ? this.taskForm.recurrence_day
-            : null,
+          {
+            weekly: this.taskForm.recurrence_weekday,
+            monthly: this.taskForm.recurrence_month_day,
+          }[recurrenceType] ?? null,
       };
       try {
         const url = this.editingTaskId
@@ -614,6 +695,7 @@ function app() {
     },
 
     async postponeAllTasks() {
+      if (!this.showPostponeModal) return;
       const days = Number(this.postponeDays);
       if (!Number.isInteger(days) || days < 1) {
         this.showToast("Enter a whole number of days (1 or more)", "error");
@@ -669,6 +751,7 @@ function app() {
     },
 
     async saveCategory() {
+      if (!this.showCategoryModal) return;
       try {
         const url = this.editingCategoryId
           ? `/api/categories/${this.editingCategoryId}`
@@ -720,6 +803,7 @@ function app() {
     },
 
     async saveMember() {
+      if (!this.showMemberModal) return;
       try {
         const url = this.editingMemberId
           ? `/api/members/${this.editingMemberId}`
@@ -779,7 +863,7 @@ function app() {
       const confirmed = await this.showConfirm({
         title: "Clear All History",
         message:
-          "Are you sure you want to clear all history? This cannot be undone.",
+          "This deletes every entry and cannot be undone. Due dates and finished one-time tasks stay as they are.",
         confirmText: "Clear All",
       });
       if (!confirmed) return;
@@ -818,8 +902,9 @@ function app() {
       return parts.join(" · ");
     },
 
-    async loadHistoryStats() {
-      this.historyStatsLoading = true;
+    async loadHistoryStats({ silent = false } = {}) {
+      // The spinner replaces the charts, which would flicker in the background
+      this.historyStatsLoading = !silent;
       try {
         const [weeklyRes, dayOfWeekRes, taskHealthRes] = await Promise.all([
           fetch("/api/history/stats/weekly"),

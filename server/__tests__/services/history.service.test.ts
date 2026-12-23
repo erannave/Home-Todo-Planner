@@ -5,6 +5,7 @@ import {
   getHistoryEntry,
   getHistoryForUser,
 } from "../../services/history.service";
+import { completeTask, getTasksForUser } from "../../services/task.service";
 import {
   createTestCompletion,
   createTestMember,
@@ -229,21 +230,32 @@ describe("clearHistoryForUser", () => {
     expect(count?.count).toBe(0);
   });
 
-  test("resets last_completed_at for all user's tasks", () => {
+  test("keeps schedules, and finished one-time tasks stay finished", () => {
     const db = createTestDb();
     const userId = createTestUser(db);
-    createTestTask(db, userId, { last_completed_at: "2024-01-01T00:00:00Z" });
-    createTestTask(db, userId, { last_completed_at: "2024-01-02T00:00:00Z" });
+    const recurringId = createTestTask(db, userId);
+    const oneTimeId = createTestTask(db, userId, { is_recurring: 0 });
+    completeTask(recurringId, {}, db);
+    completeTask(oneTimeId, {}, db);
+    const before = getTasksForUser(userId, db);
 
     clearHistoryForUser(userId, db);
 
-    const tasks = db
-      .query<{ last_completed_at: string | null }, [number]>(
-        "SELECT last_completed_at FROM tasks WHERE user_id = ?",
-      )
-      .all(userId);
+    expect(getHistoryForUser(userId, db)).toHaveLength(0);
+    expect(getTasksForUser(userId, db)).toEqual(before);
+  });
 
-    expect(tasks.every((t) => t.last_completed_at === null)).toBe(true);
+  test("undoing a completion made after clearing keeps the cleared schedule", () => {
+    const db = createTestDb();
+    const userId = createTestUser(db);
+    const taskId = createTestTask(db, userId);
+    completeTask(taskId, { completed_at: "2024-01-01T12:00:00.000Z" }, db);
+    clearHistoryForUser(userId, db);
+    const before = getTasksForUser(userId, db);
+
+    deleteHistoryEntry(completeTask(taskId, {}, db), taskId, db);
+
+    expect(getTasksForUser(userId, db)).toEqual(before);
   });
 
   test("does not affect other users' data", () => {

@@ -13,7 +13,9 @@ export interface TaskRow {
   assigned_member_id: number | null;
   assigned_member_name: string | null;
   last_completed_at: string | null;
-  postpone_days: number;
+  last_due_on: string | null;
+  postponed_until: string | null;
+  starts_on: string | null;
   created_at: string;
   recurrence_type: string;
   recurrence_day: number | null;
@@ -42,7 +44,8 @@ export interface CategoryRow {
   created_at: string;
 }
 
-export type TaskStatus = "done" | "pending" | "overdue";
+// "pending" is due today; "upcoming" is not due yet and was never completed
+export type TaskStatus = "done" | "upcoming" | "pending" | "overdue";
 
 export interface TaskWithStatus extends TaskRow {
   status: TaskStatus;

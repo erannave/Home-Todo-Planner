@@ -5,7 +5,9 @@ A task management app with recurring tasks, built with Bun and SQLite.
 ## Features
 
 - **Recurring Tasks**: Every task has a custom repeat interval (e.g., every 3 days, every week)
-- **Task Status**: Tasks show as Done (green), Due Today (yellow), or Overdue (red)
+- **Task Status**: Tasks show as Done (green), Due Today (yellow), Overdue (red), or Upcoming (gray) when not due yet and never completed
+- **First Due Date**: Optionally choose when a new recurring task starts
+- **Undo**: Take back a completion right after marking a task as done
 - **Members**: Add members to assign tasks and track completions
 - **Categories**: Organize tasks by room/area (Kitchen, Bathroom, Garden, etc.)
 - **Completion History**: Track who completed what and when
@@ -104,6 +106,7 @@ To use a local mount path, either:
 | `PORT`          | `3000`             | Server port                                                                             |
 | `DATABASE_PATH` | `./data/chores.db` | SQLite database path                                                                    |
 | `MAIN_USER`     | _(unset)_          | Username whose data the app opens with; only needed when the database has several users |
+| `TZ`            | `UTC` in Docker    | Time zone that decides when a new day starts, e.g. `Europe/Berlin`                      |
 | `DATA_PATH`     | `todo-data`        | Docker volume or local path for data persistence                                        |
 
 ### Security
@@ -144,7 +147,8 @@ Other users' data stays in the database untouched but hidden; change `MAIN_USER`
 - `POST /api/tasks` - Create task
 - `PUT /api/tasks/:id` - Update task
 - `DELETE /api/tasks/:id` - Delete task
-- `POST /api/tasks/:id/complete` - Mark task as done
+- `POST /api/tasks/:id/complete` - Mark task as done; returns the `completion_id`
+- `POST /api/tasks/postpone-all` - Postpone all recurring tasks by `days`
 
 ### Categories
 
@@ -163,6 +167,8 @@ Other users' data stays in the database untouched but hidden; change `MAIN_USER`
 ### History
 
 - `GET /api/history` - Get completion history (last 100)
+- `DELETE /api/history/:id` - Delete an entry; deleting a task's latest one undoes that completion
+- `DELETE /api/history` - Clear the history, keeping all due dates
 
 ## License
 

@@ -16,6 +16,26 @@ export function getToday(): Date {
 }
 
 /**
+ * Format the local calendar day as YYYY-MM-DD. `toISOString()` would give the
+ * previous day east of UTC.
+ */
+export function toLocalDateString(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Parse a YYYY-MM-DD string as local midnight. `new Date()` would read it as UTC,
+ * which is the previous day west of UTC.
+ */
+export function parseLocalDate(value: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return normalizeToDay(new Date(value));
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+/**
  * Add days to a date
  */
 export function addDays(date: Date, days: number): Date {
@@ -69,6 +89,20 @@ export function monthlyDateInMonth(
   day: number,
 ): Date {
   return new Date(year, month, clampDayOfMonth(year, month, day));
+}
+
+/**
+ * The next date on or after `from` that falls on the given day of the month.
+ */
+export function nextMonthlyDayOnOrAfter(from: Date, day: number): Date {
+  const thisMonth = monthlyDateInMonth(
+    from.getFullYear(),
+    from.getMonth(),
+    day,
+  );
+  return thisMonth >= from
+    ? thisMonth
+    : monthlyDateInMonth(from.getFullYear(), from.getMonth() + 1, day);
 }
 
 /**
