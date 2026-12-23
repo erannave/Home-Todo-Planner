@@ -1297,6 +1297,50 @@ describe("editing a task", () => {
   });
 });
 
+describe("switching a completed task between recurring and one-time", () => {
+  const recurring = { name: "T", interval_days: 7, is_recurring: true };
+  const oneTime = { name: "T", is_recurring: false };
+
+  function createCompletedTask() {
+    const db = createTestDb();
+    const userId = createTestUser(db);
+    const taskId = createTask(userId, recurring, db);
+    const olderId = completeTask(taskId, { completed_at: daysAgo(9) }, db);
+    completeTask(taskId, { completed_at: daysAgo(2) }, db);
+    return { db, userId, taskId, olderId };
+  }
+
+  test("the one-time task stays visible until it is completed", () => {
+    const { db, userId, taskId, olderId } = createCompletedTask();
+
+    updateTask(taskId, userId, oneTime, db);
+    expect(getTasksForUser(userId, db)[0]?.status).toBe("upcoming");
+
+    // Neither saving again nor deleting an old entry may finish it
+    updateTask(taskId, userId, oneTime, db);
+    deleteHistoryEntry(olderId, taskId, db);
+    expect(getTasksForUser(userId, db)).toHaveLength(1);
+
+    const completionId = completeTask(taskId, {}, db);
+    expect(getTasksForUser(userId, db)).toHaveLength(0);
+
+    deleteHistoryEntry(completionId, taskId, db);
+    expect(getTasksForUser(userId, db)).toHaveLength(1);
+  });
+
+  test("switching back restores the schedule", () => {
+    const { db, userId, taskId } = createCompletedTask();
+    const [before] = getTasksForUser(userId, db);
+
+    updateTask(taskId, userId, oneTime, db);
+    updateTask(taskId, userId, recurring, db);
+
+    const [after] = getTasksForUser(userId, db);
+    expect(after.next_due).toBe(before.next_due);
+    expect(after.status).toBe("done");
+  });
+});
+
 describe("postponeAllRecurringTasks", () => {
   const today = day("2024-03-15"); // Friday
   const postponedUntil = (db: ReturnType<typeof createTestDb>, id: number) =>

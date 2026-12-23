@@ -45,6 +45,25 @@ interface CompletionState {
   due_on: string | null;
 }
 
+/** The completion that a recurring task's schedule continues from. */
+export function getLatestCompletion(
+  taskId: number,
+  db: Database = defaultDb,
+): CompletionState | null {
+  // Clearing the history deletes the entries, but keeps the last state
+  return db
+    .query<CompletionState, [number, number]>(
+      `SELECT completed_at, due_on FROM (
+         SELECT completed_at, due_on, id FROM task_completions WHERE task_id = ?
+         UNION ALL
+         SELECT cleared_completed_at, cleared_due_on, 0 FROM tasks
+         WHERE id = ? AND cleared_completed_at IS NOT NULL
+       )
+       ORDER BY completed_at DESC, id DESC LIMIT 1`,
+    )
+    .get(taskId, taskId);
+}
+
 /**
  * Delete a completion. Deleting the latest one also undoes it: the task gets
  * back the due date and postponement it had before.
@@ -65,16 +84,9 @@ export function deleteHistoryEntry(
       .get(entryId);
     const task = db
       .query<
-        {
-          last_completed_at: string | null;
-          cleared_completed_at: string | null;
-          cleared_due_on: string | null;
-        },
+        { is_recurring: number; last_completed_at: string | null },
         [number]
-      >(
-        `SELECT last_completed_at, cleared_completed_at, cleared_due_on
-         FROM tasks WHERE id = ?`,
-      )
+      >("SELECT is_recurring, last_completed_at FROM tasks WHERE id = ?")
       .get(taskId);
     if (!entry || !task) return;
 
@@ -85,22 +97,8 @@ export function deleteHistoryEntry(
       new Date(entry.completed_at) >= new Date(task.last_completed_at);
     if (!wasLatest) return;
 
-    let latest = db
-      .query<CompletionState, [number]>(
-        `SELECT completed_at, due_on FROM task_completions
-         WHERE task_id = ? ORDER BY completed_at DESC, id DESC LIMIT 1`,
-      )
-      .get(taskId);
-    if (
-      task.cleared_completed_at &&
-      (!latest ||
-        new Date(task.cleared_completed_at) > new Date(latest.completed_at))
-    ) {
-      latest = {
-        completed_at: task.cleared_completed_at,
-        due_on: task.cleared_due_on,
-      };
-    }
+    // Earlier entries of a one-time task are from when it was recurring
+    const latest = task.is_recurring ? getLatestCompletion(taskId, db) : null;
 
     // Keep a postponement that was made after the deleted completion
     db.run(

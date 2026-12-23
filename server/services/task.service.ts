@@ -13,6 +13,7 @@ import {
   parseLocalDate,
   toLocalDateString,
 } from "../utils/date";
+import { getLatestCompletion } from "./history.service";
 
 // Pure function for calculating task status - highly testable
 export interface TaskStatusInput {
@@ -356,11 +357,13 @@ export function updateTask(
         | "due_date"
         | "starts_on"
         | "postponed_until"
+        | "last_completed_at"
+        | "last_due_on"
       >,
       [number, number]
     >(
       `SELECT is_recurring, interval_days, recurrence_type, recurrence_day,
-        due_date, starts_on, postponed_until
+        due_date, starts_on, postponed_until, last_completed_at, last_due_on
       FROM tasks WHERE id = ? AND user_id = ?`,
     )
     .get(taskId, userId);
@@ -368,15 +371,26 @@ export function updateTask(
 
   const intervalDays = isRecurring ? (data.interval_days ?? null) : null;
   const dueDate = data.due_date || null;
+  const typeChanged = current.is_recurring !== (isRecurring ? 1 : 0);
   const scheduleChanged =
-    current.is_recurring !== (isRecurring ? 1 : 0) ||
+    typeChanged ||
     current.interval_days !== intervalDays ||
     current.recurrence_type !== recurrenceType ||
     current.recurrence_day !== recurrenceDay;
 
+  let lastCompletedAt = current.last_completed_at;
+  let lastDueOn = current.last_due_on;
+  if (typeChanged) {
+    // A completed one-time task is finished and hidden, so completions from
+    // when it was recurring must not count. They count again on the way back.
+    const latest = isRecurring ? getLatestCompletion(taskId, db) : null;
+    lastCompletedAt = latest?.completed_at ?? null;
+    lastDueOn = latest?.due_on ?? null;
+  }
+
   db.run(
     `UPDATE tasks
-     SET name = ?, notes = ?, interval_days = ?, is_recurring = ?, due_date = ?, category_id = ${OWN_CATEGORY}, assigned_member_id = ${OWN_MEMBER}, recurrence_type = ?, recurrence_day = ?, starts_on = ?, postponed_until = ?
+     SET name = ?, notes = ?, interval_days = ?, is_recurring = ?, due_date = ?, category_id = ${OWN_CATEGORY}, assigned_member_id = ${OWN_MEMBER}, recurrence_type = ?, recurrence_day = ?, starts_on = ?, postponed_until = ?, last_completed_at = ?, last_due_on = ?
      WHERE id = ? AND user_id = ?`,
     [
       data.name,
@@ -394,6 +408,8 @@ export function updateTask(
       scheduleChanged ? toLocalDateString(getToday()) : current.starts_on,
       // A newly chosen due date wins over an earlier postponement
       dueDate === current.due_date ? current.postponed_until : null,
+      lastCompletedAt,
+      lastDueOn,
       taskId,
       userId,
     ],
