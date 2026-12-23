@@ -16,15 +16,9 @@ const PRESET_COLORS = [
 const TOAST_DURATION_MS = 3000;
 const ERROR_DURATION_MS = 5000;
 
-// biome-ignore lint/correctness/noUnusedVariables: Used by Alpine.js via x-data="app()" in HTML
+// eslint-disable-next-line no-unused-vars -- used by Alpine.js via x-data="app()" in HTML
 function app() {
   return {
-    user: null,
-    isLogin: true,
-    authUsername: "",
-    authPassword: "",
-    authConfirmPassword: "",
-    authError: "",
     currentPage: "dashboard",
     tasks: [],
     categories: [],
@@ -60,7 +54,6 @@ function app() {
     categoryForm: { name: "", color: DEFAULT_CATEGORY_COLOR },
     memberForm: { name: "" },
     presetColors: PRESET_COLORS,
-    allowSignups: true,
     // Loading and feedback state
     loading: false,
     loadingMessage: "",
@@ -161,20 +154,7 @@ function app() {
       this.$watch("filterMember", () => this.savePreferences());
       this.$watch("groupByCategory", () => this.savePreferences());
 
-      const [meRes, configRes] = await Promise.all([
-        fetch("/api/me"),
-        fetch("/api/config"),
-      ]);
-      const meData = await meRes.json();
-      const configData = await configRes.json();
-      this.allowSignups = configData.allowSignups;
-      if (!this.allowSignups) {
-        this.isLogin = true;
-      }
-      if (meData.user) {
-        this.user = meData.user;
-        await this.loadData();
-      }
+      await this.loadData();
     },
 
     async loadData() {
@@ -208,100 +188,6 @@ function app() {
         this.loading = false;
         this.loadingMessage = "";
       }
-    },
-
-    async register() {
-      this.authError = "";
-
-      const usernameRegex = /^[a-zA-Z0-9_]+$/;
-      if (
-        !this.authUsername ||
-        this.authUsername.length < 3 ||
-        this.authUsername.length > 20 ||
-        !usernameRegex.test(this.authUsername)
-      ) {
-        this.authError =
-          "Username must be 3-20 characters, letters, numbers and underscores only";
-        return;
-      }
-
-      if (this.authPassword.length < 6) {
-        this.authError = "Password must be at least 6 characters";
-        return;
-      }
-
-      if (this.authPassword !== this.authConfirmPassword) {
-        this.authError = "Passwords do not match";
-        return;
-      }
-
-      try {
-        const res = await fetch("/api/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: this.authUsername,
-            password: this.authPassword,
-          }),
-        });
-        const data = await res.json();
-        if (data.error) {
-          this.authError = data.error;
-        } else {
-          this.user = { username: data.username };
-          this.authUsername = "";
-          this.authPassword = "";
-          this.authConfirmPassword = "";
-          await this.loadData();
-        }
-      } catch {
-        this.authError = "Registration failed. Please try again.";
-      }
-    },
-
-    async login() {
-      this.authError = "";
-
-      if (!this.authUsername) {
-        this.authError = "Please enter your username";
-        return;
-      }
-
-      if (!this.authPassword) {
-        this.authError = "Please enter your password";
-        return;
-      }
-
-      try {
-        const res = await fetch("/api/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: this.authUsername,
-            password: this.authPassword,
-          }),
-        });
-        const data = await res.json();
-        if (data.error) {
-          this.authError = data.error;
-        } else {
-          this.user = { username: data.username };
-          this.authUsername = "";
-          this.authPassword = "";
-          await this.loadData();
-        }
-      } catch {
-        this.authError = "Login failed. Please try again.";
-      }
-    },
-
-    async logout() {
-      await fetch("/api/logout", { method: "POST" });
-      this.user = null;
-      this.tasks = [];
-      this.categories = [];
-      this.members = [];
-      this.history = [];
     },
 
     get uniqueCategories() {

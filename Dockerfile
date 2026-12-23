@@ -38,7 +38,6 @@ RUN chmod +x /app/docker-entrypoint.sh
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATABASE_PATH=/app/data/chores.db
-ENV ALLOW_SIGNUPS=false
 
 # Expose port
 EXPOSE 3000

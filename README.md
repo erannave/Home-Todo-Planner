@@ -9,7 +9,7 @@ A task management app with recurring tasks, built with Bun and SQLite.
 - **Members**: Add members to assign tasks and track completions
 - **Categories**: Organize tasks by room/area (Kitchen, Bathroom, Garden, etc.)
 - **Completion History**: Track who completed what and when
-- **Simple Authentication**: One account with named members inside
+- **Single Profile**: Opens directly, no login; one shared profile with named members inside
 
 ## Tech Stack
 
@@ -22,7 +22,7 @@ A task management app with recurring tasks, built with Bun and SQLite.
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) installed
+- [Bun](https://bun.sh/) 1.5 or later (`bun check`, `bun lint` and `bun fmt` are built in)
 
 ### Installation
 
@@ -56,10 +56,10 @@ bun run build
 docker build -t home-todo-planner .
 
 # Run with bind mount (data persists on host)
-docker run -p 3000:3000 -v ./data:/app/data -e ALLOW_SIGNUPS=true home-todo-planner
+docker run -p 3000:3000 -v ./data:/app/data home-todo-planner
 
 # Or use a named volume
-docker run -p 3000:3000 -v todo-data:/app/data -e ALLOW_SIGNUPS=true home-todo-planner
+docker run -p 3000:3000 -v todo-data:/app/data home-todo-planner
 ```
 
 ### Docker Compose
@@ -78,8 +78,8 @@ docker compose down
 Configuration is in `stack.env`:
 
 ```env
-ALLOW_SIGNUPS=true
 PORT=3000
+# MAIN_USER=your-username  # Only with several users, see "Upgrading from a version with logins"
 DATA_PATH=/path/to/local/data  # Optional: use local path instead of Docker volume
 ```
 
@@ -97,20 +97,25 @@ To use a local mount path, either:
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | `3000` | Server port |
-| `DATABASE_PATH` | `./data/chores.db` | SQLite database path |
-| `ALLOW_SIGNUPS` | `false` | Enable user registration |
-| `SECURE_COOKIES` | `true` | Set to `false` for local network HTTP deployments without TLS |
-| `DATA_PATH` | `todo-data` | Docker volume or local path for data persistence |
+| Variable        | Default            | Description                                                                             |
+| --------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `PORT`          | `3000`             | Server port                                                                             |
+| `DATABASE_PATH` | `./data/chores.db` | SQLite database path                                                                    |
+| `MAIN_USER`     | _(unset)_          | Username whose data the app opens with; only needed when the database has several users |
+| `DATA_PATH`     | `todo-data`        | Docker volume or local path for data persistence                                        |
 
-### Demo Account
+### Security
 
-If you ran the seed script:
+The app has no login: anyone who can reach it can read and change everything. Keep it on a trusted network, or put an authenticating proxy (e.g. Cloudflare Access) in front of it before exposing it through a tunnel.
 
-- Email: `demo@example.com`
-- Password: `demo123`
+### Upgrading from a version with logins
+
+Back up the database first, then start the new version:
+
+- **One user in the database**: nothing to do, the app opens with that user's data.
+- **Several users**: the server refuses to start and logs the existing usernames. Set `MAIN_USER` to the one to open and restart.
+
+Other users' data stays in the database untouched but hidden; change `MAIN_USER` to switch. `ALLOW_SIGNUPS` and `SECURE_COOKIES` no longer do anything and can be removed.
 
 ## Project Structure
 
@@ -130,14 +135,6 @@ If you ran the seed script:
 ### System
 
 - `GET /api/health` - Health check endpoint
-- `GET /api/config` - Public configuration (e.g., signup status)
-
-### Authentication
-
-- `POST /api/register` - Create new account (requires `ALLOW_SIGNUPS=true`)
-- `POST /api/login` - Sign in
-- `POST /api/logout` - Sign out
-- `GET /api/me` - Get current user
 
 ### Tasks
 

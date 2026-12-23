@@ -42,19 +42,6 @@ export interface CategoryRow {
   created_at: string;
 }
 
-export interface UserRow {
-  id: number;
-  username: string;
-  password_hash: string;
-  created_at: string;
-}
-
-export interface SessionRow {
-  id: string;
-  user_id: number;
-  expires_at: string;
-}
-
 export type TaskStatus = "done" | "pending" | "overdue";
 
 export interface TaskWithStatus extends TaskRow {

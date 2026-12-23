@@ -7,7 +7,9 @@ bun run start            # Start production server
 bun run db:seed          # Seed database with demo data
 bun test                 # Run unit tests
 bun test --watch         # Run tests in watch mode
-biome check --write      # Format and lint
+bun check                # Type check
+bun lint --fix           # Lint
+bun fmt                  # Format (config in bunfig.toml)
 ```
 
 ## Architecture
@@ -17,37 +19,32 @@ This is a task management app with recurring tasks.
 **Stack:** Bun runtime, Hono web framework, SQLite database, Alpine.js + Tailwind CSS frontend (via CDN)
 
 **Structure:**
+
 - `server/index.ts` - Hono API routes (thin routing layer)
 - `server/db.ts` - SQLite schema initialization
 - `server/types.ts` - Shared TypeScript type definitions
-- `server/config.ts` - Environment configuration (ALLOW_SIGNUPS, SECURE_COOKIES, etc.)
+- `server/config.ts` - Environment configuration (MAIN_USER, PORT)
 - `server/services/` - Business logic layer:
-  - `auth.service.ts` - Password hashing, session management, user CRUD
+  - `profile.service.ts` - Resolves the single user the app opens with (`resolveMainUser`)
   - `task.service.ts` - Task CRUD, status calculation (`calculateTaskStatus`)
   - `member.service.ts` - Household member CRUD
   - `category.service.ts` - Category CRUD
   - `history.service.ts` - Completion history operations
 - `server/utils/` - Pure utility functions:
-  - `session.ts` - Session ID generation
   - `date.ts` - Date normalization helpers
 - `server/__tests__/` - Unit tests (Bun test runner)
 - `public/index.html` - Single-page frontend application
 - `scripts/seed.ts` - Demo data seeder
 
 **Data Model:**
-- Users own tasks, categories, and household members (multi-tenant)
+
+- The app shows one profile. Rows still carry `user_id` because older databases can hold several users; `MAIN_USER` picks which one
 - Tasks have `interval_days` for recurrence and computed status (done/pending/overdue based on `last_completed_at`)
 - Task completions form an audit trail of who completed what
 
-**Auth:** Session-based with HTTP-only cookies (Argon2id password hashing). Sessions stored in SQLite with 7-day expiry. Set `SECURE_COOKIES=false` for local network HTTP deployments.
+**Auth:** None. Anyone who can reach the app has full access, so exposed deployments need an authenticating proxy. Do not add permissive CORS; `csrf()` guards the API against other websites.
 
-**API Pattern:** All data endpoints require authentication via `getUserIdFromSession()`. Routes delegate to service functions which accept an optional `db` parameter for dependency injection (enables unit testing with in-memory SQLite). Routes return JSON. Non-API routes fall back to `index.html` for SPA routing.
-
-## Demo Credentials
-
-After running `bun run db:seed`:
-- Username: `demo`
-- Password: `demo123`
+**API Pattern:** The main user is resolved once at startup in `server/index.ts` and passed to every service call. Routes delegate to service functions which accept an optional `db` parameter for dependency injection (enables unit testing with in-memory SQLite). Routes return JSON. Non-API routes fall back to `index.html` for SPA routing.
 
 ## Docker
 
@@ -81,6 +78,8 @@ The `docker-compose.yml` pulls from Docker Hub (`erannave/home-todo-planner:late
 ## Portainer Deployment
 
 ### Adding External Networks (e.g., Cloudflare Tunnel)
+
+The app has no login: put Cloudflare Access (or similar) in front of the tunnel first.
 
 After deploying the stack in Portainer, you can connect it to external networks (like a Cloudflare tunnel network) using Portainer's web editor:
 

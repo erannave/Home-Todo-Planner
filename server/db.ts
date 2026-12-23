@@ -1,6 +1,9 @@
 import { Database } from "bun:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 
 const databasePath = process.env.DATABASE_PATH || "./data/chores.db";
+mkdirSync(dirname(databasePath), { recursive: true });
 const db = new Database(databasePath, { create: true });
 db.exec("PRAGMA journal_mode = WAL;");
 
@@ -11,13 +14,6 @@ db.exec(`
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
-  );
-
-  CREATE TABLE IF NOT EXISTS sessions (
-    id TEXT PRIMARY KEY,
-    user_id INTEGER NOT NULL,
-    expires_at TEXT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS household_members (
@@ -90,5 +86,8 @@ try {
 } catch {
   // column already exists
 }
+
+// Sessions are unused since the login was removed
+db.exec("DROP TABLE IF EXISTS sessions;");
 
 export { db };

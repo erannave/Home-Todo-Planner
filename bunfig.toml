@@ -1,0 +1,7 @@
+[fmt]
+# Hand-formatted: Prettier-style output would rewrite almost every line.
+ignorePatterns = ["public/index.html"]
+
+[lint.globals]
+# Loaded from a CDN in public/index.html
+Chart = "readonly"

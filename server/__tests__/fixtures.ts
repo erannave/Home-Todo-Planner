@@ -16,25 +16,6 @@ export function createTestUser(
 }
 
 /**
- * Create a test session in the database
- */
-export function createTestSession(
-  db: Database,
-  userId: number,
-  sessionId = "test-session-id",
-  expiresAt?: string,
-): string {
-  const expiry =
-    expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  db.run("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)", [
-    sessionId,
-    userId,
-    expiry,
-  ]);
-  return sessionId;
-}
-
-/**
  * Create a test category in the database
  */
 export function createTestCategory(

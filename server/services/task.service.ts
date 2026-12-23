@@ -159,7 +159,7 @@ export interface TaskValidation {
 export function validateTaskData(data: {
   name?: string;
   is_recurring?: boolean;
-  interval_days?: number;
+  interval_days?: number | null;
   recurrence_type?: string;
   recurrence_day?: number | null;
 }): TaskValidation {
