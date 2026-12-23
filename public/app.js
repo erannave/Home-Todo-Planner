@@ -13,13 +13,25 @@ const PRESET_COLORS = [
   "#ec4899",
   "#6b7280",
 ];
-const CHART_COLORS = {
+const LIGHT_CHART_COLORS = {
   accent: "#2563eb",
   accentFill: "rgba(37, 99, 235, 0.08)",
   reference: "#cbd5e1",
   grid: "#e2e8f0",
   text: "#64748b",
+  surface: "#ffffff",
 };
+const DARK_CHART_COLORS = {
+  accent: "#60a5fa",
+  accentFill: "rgba(96, 165, 250, 0.12)",
+  reference: "#64748b",
+  grid: "#37475c",
+  text: "#9fadc0",
+  surface: "#1e293b",
+};
+// Also read by the inline script in index.html, which applies it before the first paint
+const THEME_KEY = "homeTodoPlannerTheme";
+const THEME_COLORS = { light: "#2563eb", dark: "#1e293b" };
 const HISTORY_PREVIEW_COUNT = 20;
 const TOAST_DURATION_MS = 3000;
 const UNDO_DURATION_MS = 8000;
@@ -31,10 +43,19 @@ function pluralize(n, unit) {
   return `${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
+function isDarkTheme() {
+  return document.documentElement.dataset.theme === "dark";
+}
+
+function chartColors() {
+  return isDarkTheme() ? DARK_CHART_COLORS : LIGHT_CHART_COLORS;
+}
+
 function styleCharts() {
+  const colors = chartColors();
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.color = CHART_COLORS.text;
-  Chart.defaults.borderColor = CHART_COLORS.grid;
+  Chart.defaults.color = colors.text;
+  Chart.defaults.borderColor = colors.grid;
 }
 
 function countChartOptions() {
@@ -58,6 +79,7 @@ function countChartOptions() {
 function app() {
   return {
     currentPage: "dashboard",
+    darkTheme: false,
     tasks: [],
     categories: [],
     members: [],
@@ -114,7 +136,7 @@ function app() {
       title: "",
       message: "",
       confirmText: "Delete",
-      confirmClass: "bg-red-600 hover:bg-red-700",
+      confirmClass: "bg-danger hover:bg-danger-dark",
       resolve: null,
     },
 
@@ -165,8 +187,7 @@ function app() {
           message: options.message || "Are you sure?",
           confirmText: options.confirmText || "Delete",
           confirmClass:
-            options.confirmClass ||
-            "bg-red-600 hover:bg-red-700 focus:ring-red-500",
+            options.confirmClass || "bg-danger hover:bg-danger-dark",
           resolve,
         };
       });
@@ -178,6 +199,25 @@ function app() {
       }
       this.confirmModal.show = false;
       this.confirmModal.resolve = null;
+    },
+
+    setDarkTheme(on) {
+      this.applyTheme(on);
+      try {
+        localStorage.setItem(THEME_KEY, on ? "dark" : "light");
+      } catch (e) {
+        console.warn("Failed to save the theme:", e);
+      }
+    },
+
+    applyTheme(on) {
+      const theme = on ? "dark" : "light";
+      this.darkTheme = on;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').content =
+        THEME_COLORS[theme];
+      // Charts are drawn with fixed colors
+      if (this.currentPage === "history") this.renderCharts();
     },
 
     loadPreferences() {
@@ -212,6 +252,11 @@ function app() {
     },
 
     async init() {
+      this.darkTheme = isDarkTheme();
+      // Fires only for changes made in other tabs
+      window.addEventListener("storage", (event) => {
+        if (event.key === THEME_KEY) this.applyTheme(event.newValue === "dark");
+      });
       this.loadPreferences();
       this.$watch("filterStatus", () => this.savePreferences());
       this.$watch("filterCategory", () => this.savePreferences());
@@ -925,17 +970,19 @@ function app() {
         this.taskHealthStats = taskHealthData.health;
 
         // Render charts after data is loaded (use nextTick to ensure DOM is ready)
-        this.$nextTick(() => {
-          styleCharts();
-          this.renderWeeklyChart();
-          this.renderDayOfWeekChart();
-          this.renderTaskHealthChart();
-        });
+        this.$nextTick(() => this.renderCharts());
       } catch {
         console.error("Failed to load history stats");
       } finally {
         this.historyStatsLoading = false;
       }
+    },
+
+    renderCharts() {
+      styleCharts();
+      this.renderWeeklyChart();
+      this.renderDayOfWeekChart();
+      this.renderTaskHealthChart();
     },
 
     renderWeeklyChart() {
@@ -957,6 +1004,7 @@ function app() {
 
       const data = this.weeklyStats.map((w) => w.count);
 
+      const colors = chartColors();
       this.weeklyChart = new Chart(canvas, {
         type: "line",
         data: {
@@ -965,13 +1013,13 @@ function app() {
             {
               label: "Completions",
               data,
-              borderColor: CHART_COLORS.accent,
+              borderColor: colors.accent,
               borderWidth: 2,
-              backgroundColor: CHART_COLORS.accentFill,
+              backgroundColor: colors.accentFill,
               fill: true,
               tension: 0.3,
-              pointBackgroundColor: CHART_COLORS.accent,
-              pointBorderColor: "#fff",
+              pointBackgroundColor: colors.accent,
+              pointBorderColor: colors.surface,
               pointBorderWidth: 2,
               pointRadius: 4,
             },
@@ -998,6 +1046,7 @@ function app() {
         categoryPercentage: 0.7,
       };
 
+      const colors = chartColors();
       this.taskHealthChart = new Chart(canvas, {
         type: "bar",
         data: {
@@ -1007,13 +1056,13 @@ function app() {
               ...bar,
               label: "Target",
               data: stats.map((s) => s.target_interval_days),
-              backgroundColor: CHART_COLORS.reference,
+              backgroundColor: colors.reference,
             },
             {
               ...bar,
               label: "Actual average",
               data: stats.map((s) => s.actual_average_days),
-              backgroundColor: CHART_COLORS.accent,
+              backgroundColor: colors.accent,
             },
           ],
         },
@@ -1065,6 +1114,7 @@ function app() {
       const labels = this.dayOfWeekStats.map((d) => d.name.substring(0, 3));
       const data = this.dayOfWeekStats.map((d) => d.count);
 
+      const colors = chartColors();
       this.dayOfWeekChart = new Chart(canvas, {
         type: "bar",
         data: {
@@ -1073,7 +1123,7 @@ function app() {
             {
               label: "Completions",
               data,
-              backgroundColor: CHART_COLORS.accent,
+              backgroundColor: colors.accent,
               borderRadius: 4,
               maxBarThickness: 28,
             },

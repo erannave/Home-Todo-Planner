@@ -11,6 +11,7 @@ A task management app with recurring tasks, built with Bun and SQLite.
 - **Members**: Add members to assign tasks and track completions
 - **Categories**: Organize tasks by room/area (Kitchen, Bathroom, Garden, etc.)
 - **Completion History**: Track who completed what and when
+- **Dark Theme**: Turn it on in Settings; saved per device
 - **Single Profile**: Opens directly, no login; one shared profile with named members inside
 
 ## Tech Stack

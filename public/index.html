@@ -23,6 +23,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Todo Planner">
 
+  <!-- Before the stylesheet, so that a dark page never flashes white -->
+  <script>
+    try {
+      if (localStorage.getItem("homeTodoPlannerTheme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+        document.querySelector('meta[name="theme-color"]').content = "#1e293b";
+      }
+    } catch { /* Storage can be blocked; the light theme works without it */ }
+  </script>
   <link rel="stylesheet" href="/styles.css">
   <script defer src="/alpine.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -51,21 +60,21 @@
 
   <div x-data="app()" x-cloak>
     <!-- Header -->
-    <header class="bg-white border-b sticky top-0 z-40">
+    <header class="bg-surface border-b sticky top-0 z-40">
       <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <h1 class="flex items-center gap-2.5 text-lg font-bold tracking-tight">
           <img src="/logo.svg" alt="" width="36" height="36" class="w-9 h-9" />
           <span class="sr-only sm:not-sr-only">Todo Planner</span>
         </h1>
-        <nav class="flex items-center gap-0.5 p-1 rounded-lg bg-slate-100">
+        <nav class="flex items-center gap-0.5 p-1 rounded-lg bg-slate-100 dark:bg-slate-50">
             <button @click="currentPage = 'dashboard'" :aria-current="currentPage === 'dashboard' ? 'page' : null"
-              :class="currentPage === 'dashboard' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              :class="currentPage === 'dashboard' ? 'bg-surface dark:bg-slate-200 text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
               class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">Dashboard</button>
             <button @click="currentPage = 'settings'" :aria-current="currentPage === 'settings' ? 'page' : null"
-              :class="currentPage === 'settings' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              :class="currentPage === 'settings' ? 'bg-surface dark:bg-slate-200 text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
               class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">Settings</button>
             <button @click="currentPage = 'history'" :aria-current="currentPage === 'history' ? 'page' : null"
-              :class="currentPage === 'history' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              :class="currentPage === 'history' ? 'bg-surface dark:bg-slate-200 text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
               class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">History</button>
         </nav>
       </div>
@@ -119,7 +128,7 @@
               class="card px-3 py-3 sm:px-4 text-left transition-colors"
               :class="filterStatus === 'all' ? 'border-brand bg-blue-50' : 'hover:border-slate-300'">
               <span class="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
-                <svg class="icon hidden sm:block text-brand" aria-hidden="true"><use href="#i-list" /></svg>
+                <svg class="icon hidden sm:block text-brand dark:text-brand-text" aria-hidden="true"><use href="#i-list" /></svg>
                 Total
               </span>
               <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.total"></span>
@@ -143,7 +152,7 @@
             </select>
             <button @click="groupByCategory = !groupByCategory" :aria-pressed="groupByCategory"
               aria-label="Group by category" title="Group by category" class="btn border shadow-xs sm:ml-auto"
-              :class="groupByCategory ? 'bg-blue-50 text-brand-dark border-blue-200' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'">
+              :class="groupByCategory ? 'bg-blue-50 text-brand-text border-blue-200' : 'bg-surface text-slate-600 border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-100'">
               <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
               <span class="hidden sm:inline">Group</span>
             </button>
@@ -167,9 +176,9 @@
                           class="flex items-center justify-center shrink-0 w-9 h-9 rounded-full border-2 transition-colors hover:bg-green-600 hover:border-green-600 hover:text-white"
                           :class="{
                             'border-green-100 bg-green-100 text-green-700': task.status === 'done',
-                            'border-slate-300 bg-white text-slate-400': task.status === 'upcoming',
-                            'border-amber-400 bg-white text-slate-400': task.status === 'pending',
-                            'border-red-400 bg-white text-slate-400': task.status === 'overdue'
+                            'border-slate-300 bg-surface text-slate-400': task.status === 'upcoming',
+                            'border-amber-400 bg-surface text-slate-400': task.status === 'pending',
+                            'border-red-400 bg-surface text-slate-400': task.status === 'overdue'
                           }" aria-label="Mark done" title="Mark done"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></button>
 
                         <div class="flex-1 min-w-0">
@@ -203,7 +212,7 @@
                           <template x-for="day in get8DayPreview(task)" :key="day.day">
                             <span class="w-5 h-5 rounded flex items-center justify-center text-[10px] font-semibold" :class="{
                                 'bg-slate-100 text-slate-500': day.status === 'done',
-                                'bg-slate-600 text-white': day.status === 'pending'
+                                'bg-slate-600 text-surface': day.status === 'pending'
                               }" x-text="day.weekday"></span>
                           </template>
                         </div>
@@ -225,13 +234,13 @@
                             </template>
                           </select>
                           <button @click="showDatePicker = !showDatePicker" class="icon-btn" :aria-expanded="showDatePicker"
-                            :class="customCompletionDate && 'bg-blue-100 text-brand-dark'" aria-label="Set custom date"
+                            :class="customCompletionDate && 'bg-blue-100 text-brand-text'" aria-label="Set custom date"
                             title="Set custom date"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></button>
                           <input x-show="showDatePicker" type="date" x-model="customCompletionDate" aria-label="Completion date"
                             :max="new Date().toISOString().split('T')[0]" class="field field-sm">
                           <div class="flex gap-2 ml-auto">
                             <button @click="completingTaskId = null; selectedMemberId = ''; showDatePicker = false; customCompletionDate = ''" class="btn btn-secondary">Cancel</button>
-                            <button @click="saveOnce(() => completeTask(task.id))" :disabled="saving" class="btn bg-green-700 text-white hover:bg-green-800">Confirm</button>
+                            <button @click="saveOnce(() => completeTask(task.id))" :disabled="saving" class="btn bg-success text-white hover:bg-success-dark">Confirm</button>
                           </div>
                         </div>
                       </template>
@@ -263,6 +272,17 @@
       <template x-if="currentPage === 'settings'">
         <div class="space-y-5">
           <h2 class="page-title">Settings</h2>
+          <section class="card flex items-center justify-between gap-4 px-5 py-4">
+            <div>
+              <h3 id="dark-theme-label" class="card-title">Dark theme</h3>
+              <p id="dark-theme-hint" class="mt-0.5 text-sm text-slate-500">Saved on this device only</p>
+            </div>
+            <button type="button" role="switch" @click="setDarkTheme(!darkTheme)" :aria-checked="darkTheme"
+              aria-labelledby="dark-theme-label" aria-describedby="dark-theme-hint"
+              class="shrink-0 w-11 h-6 p-0.5 rounded-full transition-colors" :class="darkTheme ? 'bg-brand' : 'bg-slate-500'">
+              <span class="block w-5 h-5 rounded-full bg-white shadow-xs transition-transform" :class="darkTheme && 'translate-x-5'"></span>
+            </button>
+          </section>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
             <section class="card">
               <div class="flex items-center justify-between pl-5 pr-4 py-3 border-b">
@@ -452,7 +472,7 @@
         x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0"
         x-transition:leave-end="opacity-0 translate-y-2" role="status"
-        class="fixed bottom-4 inset-x-4 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-sm font-medium">
+        class="fixed bottom-4 inset-x-4 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg bg-toast text-white text-sm font-medium">
         <svg x-show="toast.type === 'success'" class="icon w-5 h-5 text-green-400" aria-hidden="true"><use href="#i-check" /></svg>
         <svg x-show="toast.type === 'error'" class="icon w-5 h-5 text-red-400" aria-hidden="true"><use href="#i-alert" /></svg>
         <span x-text="toast.message"></span>
@@ -462,7 +482,7 @@
 
       <!-- Loading Indicator -->
       <div x-show="loading && loadingMessage" x-transition.opacity.delay.200ms
-        class="fixed top-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg border bg-white shadow-md text-sm text-slate-600">
+        class="fixed top-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg border bg-surface shadow-md text-sm text-slate-600">
         <span class="w-4 h-4 rounded-full border-2 border-slate-200 border-t-brand animate-spin"></span>
         <span x-text="loadingMessage"></span>
       </div>
@@ -675,11 +695,11 @@
                 <button type="button" @click="categoryForm.color = c" :aria-pressed="categoryForm.color === c"
                   :aria-label="'Select color ' + c"
                   class="w-full max-w-8 aspect-square rounded-full transition-transform hover:scale-110"
-                  :style="{ backgroundColor: c, boxShadow: categoryForm.color === c ? '0 0 0 2px #fff, 0 0 0 4px #1e293b' : 'none' }"></button>
+                  :style="{ backgroundColor: c, boxShadow: categoryForm.color === c ? '0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-slate-900)' : 'none' }"></button>
               </template>
             </div>
             <input type="color" x-model="categoryForm.color" aria-label="Custom color picker"
-              class="w-full h-10 p-1 bg-white rounded-lg border border-slate-300 cursor-pointer">
+              class="w-full h-10 p-1 bg-surface rounded-lg border border-slate-300 cursor-pointer">
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showCategoryModal = false"
