@@ -13,8 +13,43 @@ const PRESET_COLORS = [
   "#ec4899",
   "#6b7280",
 ];
+const CHART_COLORS = {
+  accent: "#2563eb",
+  accentFill: "rgba(37, 99, 235, 0.08)",
+  reference: "#cbd5e1",
+  grid: "#e2e8f0",
+  text: "#64748b",
+};
+const HISTORY_PREVIEW_COUNT = 20;
 const TOAST_DURATION_MS = 3000;
 const ERROR_DURATION_MS = 5000;
+
+function pluralize(n, unit) {
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
+function styleCharts() {
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.color = CHART_COLORS.text;
+  Chart.defaults.borderColor = CHART_COLORS.grid;
+}
+
+function countChartOptions() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        beginAtZero: true,
+        border: { display: false },
+        ticks: { precision: 0, maxTicksLimit: 6 },
+      },
+    },
+  };
+}
 
 // eslint-disable-next-line no-unused-vars -- used by Alpine.js via x-data="app()" in HTML
 function app() {
@@ -56,6 +91,7 @@ function app() {
     presetColors: PRESET_COLORS,
     // Loading and feedback state
     loading: false,
+    loaded: false,
     loadingMessage: "",
     errorMessage: "",
     toast: { show: false, message: "", type: "success" },
@@ -70,7 +106,8 @@ function app() {
       resolve: null,
     },
 
-    // History stats
+    // History page
+    showAllHistory: false,
     weeklyStats: [],
     dayOfWeekStats: [],
     taskHealthStats: [],
@@ -186,6 +223,7 @@ function app() {
         this.showError("Failed to load data. Please refresh the page.");
       } finally {
         this.loading = false;
+        this.loaded = true;
         this.loadingMessage = "";
       }
     },
@@ -240,13 +278,26 @@ function app() {
       }
       return filtered.sort((a, b) => {
         const order = { overdue: 0, pending: 1, done: 2 };
-        return order[a.status] - order[b.status];
+        return (
+          order[a.status] - order[b.status] || this.dueTime(a) - this.dueTime(b)
+        );
       });
     },
 
-    get groupedTasks() {
+    get todayLabel() {
+      return new Date().toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      });
+    },
+
+    // Without grouping, all tasks form a single group that has no heading
+    get taskGroups() {
       const tasks = this.filteredTasks;
-      if (!this.groupByCategory) return [];
+      if (!this.groupByCategory) {
+        return tasks.length ? [{ id: "all", tasks }] : [];
+      }
 
       const groups = new Map();
       for (const task of tasks) {
@@ -269,23 +320,34 @@ function app() {
       });
     },
 
-    getStatusText(task) {
-      // Non-recurring tasks
-      if (!task.is_recurring) {
-        if (task.status === "overdue") return "Overdue";
-        return task.due_date
-          ? `Due: ${this.formatDate(task.due_date)}`
-          : "Pending";
-      }
+    // Undated tasks sort after every dated one
+    dueTime(task) {
+      if (!task.is_recurring && !task.due_date) return Number.MAX_SAFE_INTEGER;
+      return new Date(task.next_due).setHours(0, 0, 0, 0);
+    },
 
-      // Recurring tasks
-      if (task.status === "done")
-        return `Done - Next: ${this.formatDate(task.next_due)}`;
-      if (task.status === "pending") return "Due Today";
-      return `Overdue - ${this.formatDate(task.next_due)}`;
+    // Pending also covers one-time tasks that are not due yet; only today's stand out
+    statusTone(task) {
+      if (task.status !== "pending") return task.status;
+      const isDueToday =
+        (task.is_recurring || task.due_date) && this.getDaysUntilDue(task) <= 0;
+      return isDueToday ? "due" : "upcoming";
+    },
+
+    getStatusText(task) {
+      if (task.status === "overdue") {
+        const days = -this.getDaysUntilDue(task);
+        return days > 0 ? `Overdue by ${pluralize(days, "day")}` : "Overdue";
+      }
+      if (!task.is_recurring && !task.due_date) return "No due date";
+      if (task.status === "done") {
+        return `Next ${this.formatDate(task.next_due)}`;
+      }
+      return `Due ${this.formatDate(task.is_recurring ? task.next_due : task.due_date)}`;
     },
 
     recurrenceText(task) {
+      if (!task.is_recurring) return "One-time";
       const n = task.interval_days || 1;
       if (task.recurrence_type === "weekly") {
         const days = [
@@ -309,7 +371,7 @@ function app() {
           ? `Monthly on the ${day}${ordinal}`
           : `Every ${n} months on the ${day}${ordinal}`;
       }
-      return `Every ${task.interval_days} days`;
+      return n === 1 ? "Every day" : `Every ${n} days`;
     },
 
     ordinalSuffix(n) {
@@ -378,9 +440,11 @@ function app() {
       // Calculate how many days to show
       const daysUntilDue = this.getDaysUntilDue(task);
 
-      // For overdue or due today, show only 1 day
-      // For future tasks, show up to the due date (inclusive) with max of 8 days
-      const numDays = daysUntilDue <= 0 ? 1 : Math.min(daysUntilDue + 1, 8);
+      // Nothing to count down to when the task is already due or has no date
+      if (daysUntilDue <= 0) return [];
+
+      // Show up to the due date (inclusive), with a maximum of 8 days
+      const numDays = Math.min(daysUntilDue + 1, 8);
 
       return Array.from({ length: numDays }, (_, i) => {
         const date = new Date(today);
@@ -404,17 +468,28 @@ function app() {
         date.getDate(),
       );
       const diffDays = Math.ceil((targetDay - today) / (1000 * 60 * 60 * 24));
-      if (diffDays === 0) return "Today";
-      if (diffDays === 1) return "Tomorrow";
-      if (diffDays === -1) return "Yesterday";
+      if (diffDays === 0) return "today";
+      if (diffDays === 1) return "tomorrow";
+      if (diffDays === -1) return "yesterday";
       if (diffDays < -1) return `${Math.abs(diffDays)} days ago`;
-      if (diffDays < 7) return `In ${diffDays} days`;
-      return date.toLocaleDateString();
+      if (diffDays < 7) return `in ${diffDays} days`;
+      return this.formatShortDate(date);
+    },
+
+    formatShortDate(date) {
+      const sameYear = date.getFullYear() === new Date().getFullYear();
+      return date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: sameYear ? undefined : "numeric",
+      });
+    },
+
+    formatDays(n) {
+      return pluralize(n, "day");
     },
 
     formatRelativeTime(dateStr) {
-      const pluralize = (n, unit) => `${n} ${unit}${n !== 1 ? "s" : ""} ago`;
-
       const date = new Date(dateStr);
       const diffMs = Date.now() - date;
       const diffMins = Math.floor(diffMs / (1000 * 60));
@@ -422,10 +497,10 @@ function app() {
       const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
       if (diffMins < 1) return "Just now";
-      if (diffMins < 60) return pluralize(diffMins, "minute");
-      if (diffHours < 24) return pluralize(diffHours, "hour");
-      if (diffDays < 7) return pluralize(diffDays, "day");
-      return date.toLocaleDateString();
+      if (diffMins < 60) return `${pluralize(diffMins, "minute")} ago`;
+      if (diffHours < 24) return `${pluralize(diffHours, "hour")} ago`;
+      if (diffDays < 7) return `${pluralize(diffDays, "day")} ago`;
+      return this.formatShortDate(date);
     },
 
     async completeTask(id) {
@@ -719,6 +794,30 @@ function app() {
       await this.loadHistoryStats();
     },
 
+    get visibleHistory() {
+      return this.showAllHistory
+        ? this.history
+        : this.history.slice(0, HISTORY_PREVIEW_COUNT);
+    },
+
+    // Averages need at least two completions
+    get healthChartStats() {
+      return this.taskHealthStats.filter((s) => s.actual_average_days !== null);
+    },
+
+    // Replaces the numeric table columns on phones
+    healthSummary(stat) {
+      const target = `Target ${pluralize(stat.target_interval_days, "day")}`;
+      if (stat.actual_average_days === null) return target;
+      const parts = [target, `average ${stat.actual_average_days}`];
+      if (stat.overdue_count > 0) {
+        parts.push(
+          `overdue ${stat.overdue_count}×, up to ${pluralize(stat.longest_overdue_days ?? 0, "day")}`,
+        );
+      }
+      return parts.join(" · ");
+    },
+
     async loadHistoryStats() {
       this.historyStatsLoading = true;
       try {
@@ -742,6 +841,7 @@ function app() {
 
         // Render charts after data is loaded (use nextTick to ensure DOM is ready)
         this.$nextTick(() => {
+          styleCharts();
           this.renderWeeklyChart();
           this.renderDayOfWeekChart();
           this.renderTaskHealthChart();
@@ -780,34 +880,19 @@ function app() {
             {
               label: "Completions",
               data,
-              borderColor: "#3b82f6",
-              backgroundColor: "rgba(59, 130, 246, 0.1)",
+              borderColor: CHART_COLORS.accent,
+              borderWidth: 2,
+              backgroundColor: CHART_COLORS.accentFill,
               fill: true,
               tension: 0.3,
-              pointBackgroundColor: "#3b82f6",
+              pointBackgroundColor: CHART_COLORS.accent,
               pointBorderColor: "#fff",
               pointBorderWidth: 2,
               pointRadius: 4,
             },
           ],
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              display: false,
-            },
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                stepSize: 1,
-              },
-            },
-          },
-        },
+        options: countChartOptions(),
       });
     },
 
@@ -819,72 +904,65 @@ function app() {
         this.taskHealthChart.destroy();
       }
 
-      // Filter tasks that have at least one completion (actual_average_days is not null)
-      const validStats = this.taskHealthStats.filter(
-        (s) => s.actual_average_days !== null,
-      );
-      if (validStats.length === 0) return;
+      const stats = this.healthChartStats;
+      if (stats.length === 0) return;
 
-      const labels = validStats.map((s) => s.task_name);
-
-      const targetData = validStats.map((s) => s.target_interval_days);
-      // Fallback actual average to 0 if it's null (though we filtered them above)
-      const actualData = validStats.map((s) => s.actual_average_days || 0);
+      const bar = {
+        borderRadius: 4,
+        barThickness: 12,
+        categoryPercentage: 0.7,
+      };
 
       this.taskHealthChart = new Chart(canvas, {
         type: "bar",
         data: {
-          labels,
+          labels: stats.map((s) => s.task_name),
           datasets: [
             {
-              label: "Target Interval (Days)",
-              data: targetData,
-              backgroundColor: "rgba(59, 130, 246, 0.7)", // blue-500
-              borderColor: "#3b82f6",
-              borderWidth: 1,
-              borderRadius: 4,
+              ...bar,
+              label: "Target",
+              data: stats.map((s) => s.target_interval_days),
+              backgroundColor: CHART_COLORS.reference,
             },
             {
-              label: "Actual Average (Days)",
-              data: actualData,
-              backgroundColor: actualData.map((val, i) =>
-                val > targetData[i]
-                  ? "rgba(239, 68, 68, 0.7)"
-                  : "rgba(34, 197, 94, 0.7)",
-              ), // red-500 if overdue, else green-500
-              borderColor: actualData.map((val, i) =>
-                val > targetData[i] ? "#ef4444" : "#22c55e",
-              ),
-              borderWidth: 1,
-              borderRadius: 4,
+              ...bar,
+              label: "Actual average",
+              data: stats.map((s) => s.actual_average_days),
+              backgroundColor: CHART_COLORS.accent,
             },
           ],
         },
         options: {
+          indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: "index", axis: "y", intersect: false },
           plugins: {
+            legend: {
+              align: "start",
+              labels: {
+                usePointStyle: true,
+                pointStyle: "rectRounded",
+                boxHeight: 8,
+              },
+            },
             tooltip: {
               callbacks: {
-                afterLabel: (context) => {
-                  if (context.datasetIndex === 1) {
-                    // Actual average
-                    const stat = validStats[context.dataIndex];
-                    return `Overdue completions: ${stat.overdue_count}`;
-                  }
-                  return null;
-                },
+                label: (context) =>
+                  `${context.dataset.label}: ${pluralize(context.parsed.x, "day")}`,
+                footer: ([item]) =>
+                  `Overdue completions: ${stats[item.dataIndex].overdue_count}`,
               },
             },
           },
           scales: {
-            y: {
+            x: {
               beginAtZero: true,
-              title: {
-                display: true,
-                text: "Days",
-              },
+              border: { display: false },
+              ticks: { precision: 0 },
+              title: { display: true, text: "Days between completions" },
             },
+            y: { grid: { display: false } },
           },
         },
       });
@@ -910,28 +988,13 @@ function app() {
             {
               label: "Completions",
               data,
-              backgroundColor: "#22c55e",
+              backgroundColor: CHART_COLORS.accent,
               borderRadius: 4,
+              maxBarThickness: 28,
             },
           ],
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              display: false,
-            },
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                stepSize: 1,
-              },
-            },
-          },
-        },
+        options: countChartOptions(),
       });
     },
   };

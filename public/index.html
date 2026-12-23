@@ -29,418 +29,222 @@
   <script src="/confetti.js"></script>
 </head>
 
-<body class="bg-slate-50 min-h-screen">
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Icons, used as <use href="#i-name"> -->
+  <svg class="hidden" aria-hidden="true">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 9v3m0 4h.01M10.3 4L2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 4a2 2 0 00-3.4 0z" /></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3" /></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 00-3-3L5 17l-1 3zM14.5 7.5l3 3" /></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" /></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 3v4M16 3v4M4 10h16M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" /></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" /></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 011-1h8l9 9-9 9-9-9zM7.5 7.5h.01" /></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1a4 4 0 00-3-3.9M16 4.2a3.5 3.5 0 010 6.6" /></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V6M17 16v-7" /></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></symbol>
+  </svg>
+
   <div x-data="app()" x-cloak>
     <!-- Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
-      <div class="max-w-6xl mx-auto px-4 py-4">
-        <div class="flex items-center justify-between flex-wrap gap-4">
-          <h1 class="flex items-center gap-2 text-xl font-bold text-slate-900">
-            <img src="/logo.svg" alt="" width="32" height="32" class="w-8 h-8 rounded-lg" />
-            Todo Planner
-          </h1>
-          <nav class="flex items-center gap-1 flex-wrap">
-            <button @click="currentPage = 'dashboard'"
-              :class="currentPage === 'dashboard' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-              class="px-3 py-2 rounded-md text-sm font-medium transition-colors">
-              Dashboard
-            </button>
-            <button @click="currentPage = 'settings'"
-              :class="currentPage === 'settings' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-              class="px-3 py-2 rounded-md text-sm font-medium transition-colors">
-              Settings
-            </button>
-            <button @click="currentPage = 'history'"
-              :class="currentPage === 'history' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-              class="px-3 py-2 rounded-md text-sm font-medium transition-colors">
-              History
-            </button>
-          </nav>
-        </div>
+    <header class="bg-white border-b sticky top-0 z-40">
+      <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <h1 class="flex items-center gap-2.5 text-lg font-bold tracking-tight">
+          <img src="/logo.svg" alt="" width="36" height="36" class="w-9 h-9" />
+          <span class="sr-only sm:not-sr-only">Todo Planner</span>
+        </h1>
+        <nav class="flex items-center gap-0.5 p-1 rounded-lg bg-slate-100">
+            <button @click="currentPage = 'dashboard'" :aria-current="currentPage === 'dashboard' ? 'page' : null"
+              :class="currentPage === 'dashboard' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">Dashboard</button>
+            <button @click="currentPage = 'settings'" :aria-current="currentPage === 'settings' ? 'page' : null"
+              :class="currentPage === 'settings' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">Settings</button>
+            <button @click="currentPage = 'history'" :aria-current="currentPage === 'history' ? 'page' : null"
+              :class="currentPage === 'history' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+              class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors">History</button>
+        </nav>
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-4">
+    <main class="max-w-5xl mx-auto px-4 pt-6 pb-24">
       <!-- Dashboard -->
       <template x-if="currentPage === 'dashboard'">
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xl font-bold text-slate-900">Dashboard</h2>
-            <div class="flex items-center gap-2">
-              <button @click="openPostponeModal()"
-                class="bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                Postpone
-              </button>
-              <button @click="openTaskModal()"
-                class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                New Task
-              </button>
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="page-title">Dashboard</h2>
+              <p class="text-sm text-slate-500" x-text="todayLabel"></p>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <button @click="openPostponeModal()" class="btn btn-secondary flex-1"><svg class="icon" aria-hidden="true"><use href="#i-clock" /></svg>Postpone</button>
+              <button @click="openTaskModal()" class="btn btn-primary flex-1"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>New Task</button>
             </div>
           </div>
 
           <!-- Stats -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button @click="filterStatus = filterStatus === 'action-needed' ? 'all' : 'action-needed'"
-              aria-label="Filter tasks needing immediate action" :aria-pressed="filterStatus === 'action-needed'"
-              class="rounded-lg shadow-sm border px-3 py-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-              :class="filterStatus === 'action-needed' ? 'bg-red-50 border-l-4 border-l-red-500' : 'bg-white hover:bg-slate-50'">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-medium text-slate-600">Action Needed</span>
-                <span class="text-2xl font-bold text-red-600" x-text="taskStats.overdue + taskStats.pending"></span>
-              </div>
+          <div class="grid grid-cols-3 gap-2 sm:gap-3">
+            <button @click="filterStatus = filterStatus === 'action-needed' ? 'all' : 'action-needed'" aria-label="Filter tasks needing immediate action" :aria-pressed="filterStatus === 'action-needed'"
+              class="card px-3 py-3 sm:px-4 text-left transition-colors"
+              :class="filterStatus === 'action-needed' ? 'border-red-400 bg-red-50' : 'hover:border-slate-300'">
+              <span class="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
+                <svg class="icon hidden sm:block text-red-600" aria-hidden="true"><use href="#i-alert" /></svg>
+                Action needed
+              </span>
+              <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.overdue + taskStats.pending"></span>
             </button>
-            <button @click="filterStatus = filterStatus === 'done' ? 'all' : 'done'" aria-label="Filter completed tasks"
-              :aria-pressed="filterStatus === 'done'"
-              class="rounded-lg shadow-sm border px-3 py-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-              :class="filterStatus === 'done' ? 'bg-green-50 border-l-4 border-l-green-500' : 'bg-white hover:bg-slate-50'">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-medium text-slate-600">Done</span>
-                <span class="text-2xl font-bold text-green-600" x-text="taskStats.done"></span>
-              </div>
+            <button @click="filterStatus = filterStatus === 'done' ? 'all' : 'done'" aria-label="Filter completed tasks" :aria-pressed="filterStatus === 'done'"
+              class="card px-3 py-3 sm:px-4 text-left transition-colors"
+              :class="filterStatus === 'done' ? 'border-green-500 bg-green-50' : 'hover:border-slate-300'">
+              <span class="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
+                <svg class="icon hidden sm:block text-green-700" aria-hidden="true"><use href="#i-check" /></svg>
+                Done
+              </span>
+              <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.done"></span>
             </button>
             <button @click="filterStatus = 'all'" aria-label="Show all tasks" :aria-pressed="filterStatus === 'all'"
-              class="rounded-lg shadow-sm border px-3 py-2 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-              :class="filterStatus === 'all' ? 'bg-blue-100 border-l-4' : 'bg-white hover:bg-slate-50'">
-              <div class="flex items-center justify-between">
-                <span class="text-sm font-medium text-slate-600">Total</span>
-                <span class="text-2xl font-bold text-slate-900" x-text="taskStats.total"></span>
-              </div>
+              class="card px-3 py-3 sm:px-4 text-left transition-colors"
+              :class="filterStatus === 'all' ? 'border-brand bg-blue-50' : 'hover:border-slate-300'">
+              <span class="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
+                <svg class="icon hidden sm:block text-brand" aria-hidden="true"><use href="#i-list" /></svg>
+                Total
+              </span>
+              <span class="block mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900" x-text="taskStats.total"></span>
             </button>
           </div>
 
           <!-- Filters -->
           <div class="flex flex-wrap items-center gap-2">
-            <select x-model="filterCategory" class="px-2 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+            <select x-model="filterCategory" aria-label="Filter by category" class="field field-sm">
               <option value="all">All Categories</option>
               <template x-for="cat in uniqueCategories" :key="cat">
                 <option :value="cat" x-text="cat"></option>
               </template>
             </select>
-            <select x-model="filterMember" class="px-2 py-1.5 text-sm border border-slate-300 rounded-lg bg-white">
+            <select x-model="filterMember" aria-label="Filter by member" class="field field-sm">
               <option value="all">All Members</option>
               <option value="unassigned">Unassigned</option>
               <template x-for="member in members" :key="member.id">
                 <option :value="member.id" x-text="member.name"></option>
               </template>
             </select>
-            <div class="border-l border-slate-200 pl-2 ml-1">
-              <button @click="groupByCategory = !groupByCategory" :aria-pressed="groupByCategory"
-                class="flex items-center gap-1.5 px-2 py-1.5 text-sm rounded-lg transition-colors" :class="groupByCategory
-                  ? 'bg-blue-100 text-blue-700 border border-blue-200'
-                  : 'text-slate-600 hover:bg-slate-100 border border-slate-300'">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
-                <span class="hidden sm:inline">Group</span>
-              </button>
-            </div>
+            <button @click="groupByCategory = !groupByCategory" :aria-pressed="groupByCategory"
+              aria-label="Group by category" title="Group by category" class="btn border shadow-xs sm:ml-auto"
+              :class="groupByCategory ? 'bg-blue-50 text-brand-dark border-blue-200' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'">
+              <svg class="icon" aria-hidden="true"><use href="#i-layers" /></svg>
+              <span class="hidden sm:inline">Group</span>
+            </button>
           </div>
 
-          <!-- Task List - Grouped View -->
-          <div class="space-y-4" x-show="groupByCategory && filteredTasks.length > 0">
-            <template x-for="group in groupedTasks" :key="group.id">
-              <div class="space-y-2">
-                <!-- Category Header -->
-                <div class="flex items-center gap-2 px-1">
-                  <span class="w-3 h-3 rounded-full" :style="{ backgroundColor: group.color }"></span>
-                  <span class="font-medium text-slate-700" x-text="group.name"></span>
-                  <span class="text-xs text-slate-400" x-text="'(' + group.tasks.length + ')'"></span>
-                </div>
-                <!-- Tasks in group -->
-                <div class="space-y-2 pl-2" :style="{ borderLeft: '3px solid ' + group.color }">
+          <!-- Task list -->
+          <div class="space-y-6" x-show="filteredTasks.length > 0">
+            <template x-for="group in taskGroups" :key="group.id">
+              <section>
+                <h3 x-show="group.id !== 'all'" class="flex items-center gap-2 px-1 mb-2 text-sm font-semibold text-slate-700">
+                  <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: group.color }"></span>
+                  <span x-text="group.name"></span>
+                  <span class="font-normal text-slate-500" x-text="group.tasks.length"></span>
+                </h3>
+                <ul class="card divide-y divide-slate-100">
                   <template x-for="task in group.tasks" :key="task.id">
-                    <div class="bg-white rounded-lg shadow-sm border p-3 flex items-start md:items-center gap-3" :class="{
-                        'border-l-4 border-l-green-500': task.status === 'done',
-                        'border-l-4 border-l-yellow-500': task.status === 'pending',
-                        'border-l-4 border-l-red-500': task.status === 'overdue'
-                      }">
-                      <div class="flex-1">
-                        <div class="font-semibold text-slate-900">
-                          <span x-text="task.name"></span>
-                          <span x-show="task.assigned_member_name" class="font-normal text-slate-500"
-                            x-text="'(' + task.assigned_member_name + ')'"></span>
+                    <li class="px-3 py-3 sm:px-4">
+                      <div class="flex items-start gap-3">
+                        <button
+                          @click="completingTaskId = task.id; selectedMemberId = task.assigned_member_id ? String(task.assigned_member_id) : ''; showDatePicker = false; customCompletionDate = ''"
+                          class="flex items-center justify-center shrink-0 w-9 h-9 rounded-full border-2 transition-colors hover:bg-green-600 hover:border-green-600 hover:text-white"
+                          :class="{
+                            'border-green-100 bg-green-100 text-green-700': task.status === 'done',
+                            'border-slate-300 bg-white text-slate-400': statusTone(task) === 'upcoming',
+                            'border-amber-400 bg-white text-slate-400': statusTone(task) === 'due',
+                            'border-red-400 bg-white text-slate-400': task.status === 'overdue'
+                          }" aria-label="Mark done" title="Mark done"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></button>
+
+                        <div class="flex-1 min-w-0">
+                          <div class="font-medium wrap-anywhere" :class="task.status === 'done' ? 'text-slate-600' : 'text-slate-900'"
+                            x-text="task.name"></div>
+                          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-1 text-xs text-slate-600">
+                            <span class="badge" :class="{
+                                'bg-green-50 text-green-800': task.status === 'done',
+                                'bg-slate-100 text-slate-700': statusTone(task) === 'upcoming',
+                                'bg-amber-100 text-amber-900': statusTone(task) === 'due',
+                                'bg-red-50 text-red-700': task.status === 'overdue'
+                              }" x-text="getStatusText(task)"></span>
+                            <span x-show="group.id === 'all' && task.category_name" class="inline-flex items-center gap-1.5">
+                              <span class="w-2 h-2 rounded-full" :style="{ backgroundColor: task.category_color || '#6b7280' }"></span>
+                              <span x-text="task.category_name"></span>
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                              <svg x-show="task.is_recurring" class="icon w-3 h-3 text-slate-400" aria-hidden="true"><use href="#i-repeat" /></svg>
+                              <span x-text="recurrenceText(task)"></span>
+                            </span>
+                            <span x-show="task.assigned_member_name" class="inline-flex items-center gap-1">
+                              <span class="avatar w-4 h-4 text-[9px]" aria-hidden="true" x-text="(task.assigned_member_name || '').charAt(0)"></span>
+                              <span x-text="task.assigned_member_name"></span>
+                            </span>
+                          </div>
+                          <p x-show="task.notes" class="mt-1.5 text-sm text-slate-500 wrap-anywhere" x-text="task.notes"></p>
                         </div>
-                        <div class="flex flex-wrap items-center gap-3 mt-1 text-sm text-slate-500">
-                          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                            :class="{
-                              'bg-green-50 text-green-700': task.status === 'done',
-                              'bg-yellow-50 text-yellow-700': task.status === 'pending',
-                              'bg-red-50 text-red-700': task.status === 'overdue'
-                            }">
-                            <svg x-show="task.status === 'done'" class="w-3 h-3" fill="currentColor"
-                              viewBox="0 0 20 20">
-                              <path fill-rule="evenodd"
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                clip-rule="evenodd" />
-                            </svg>
-                            <svg x-show="task.status === 'pending'" class="w-3 h-3" fill="currentColor"
-                              viewBox="0 0 20 20">
-                              <path fill-rule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
-                                clip-rule="evenodd" />
-                            </svg>
-                            <svg x-show="task.status === 'overdue'" class="w-3 h-3" fill="currentColor"
-                              viewBox="0 0 20 20">
-                              <path fill-rule="evenodd"
-                                d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                                clip-rule="evenodd" />
-                            </svg>
-                            <span x-text="getStatusText(task)"></span>
-                          </span>
-                          <span x-show="task.is_recurring" class="text-xs"
-                            x-text="recurrenceText(task)"></span>
-                          <span x-show="!task.is_recurring && task.due_date" class="text-xs">Due: <span
-                              x-text="formatDate(task.due_date)"></span></span>
-                          <span x-show="!task.is_recurring && !task.due_date" class="text-xs text-slate-400">One-time
-                            task</span>
+
+                        <!-- Days until due (hidden on mobile) -->
+                        <div class="hidden md:flex items-center gap-0.5 w-44 h-9 shrink-0" title="Days until due" aria-hidden="true">
+                          <template x-for="day in get8DayPreview(task)" :key="day.day">
+                            <span class="w-5 h-5 rounded flex items-center justify-center text-[10px] font-semibold" :class="{
+                                'bg-slate-100 text-slate-500': day.status === 'done',
+                                'bg-slate-600 text-white': day.status === 'pending'
+                              }" x-text="day.weekday"></span>
+                          </template>
                         </div>
-                        <div x-show="task.notes"
-                          class="mt-2 pl-3 border-l-2 border-slate-200 text-sm text-slate-600 italic"
-                          x-text="task.notes"></div>
+
+                        <div class="flex shrink-0 -mr-1.5">
+                          <button @click="editTask(task)" aria-label="Edit task" class="icon-btn" title="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button>
+                          <button @click="deleteTask(task.id)" aria-label="Delete task" class="icon-btn icon-btn-danger"
+                            title="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
+                        </div>
                       </div>
-                      <!-- Status Preview (hidden on mobile) -->
-                      <div class="hidden sm:flex flex-1 justify-start items-center gap-0.5" title="Status preview">
-                        <template x-for="day in get8DayPreview(task)" :key="day.day">
-                          <div
-                            class="w-4 h-4 rounded-sm flex items-center justify-center text-[9px] font-bold text-white/90"
-                            :class="{
-                              'bg-green-500': day.status === 'done',
-                              'bg-yellow-400': day.status === 'pending',
-                              'bg-red-500': day.status === 'overdue',
-                              'ring-1 ring-offset-1 ring-slate-500': day.isToday
-                            }" x-text="day.weekday">
+
+                      <template x-if="completingTaskId === task.id">
+                        <div class="flex flex-wrap items-center gap-2 mt-3 p-2 sm:ml-12 rounded-lg bg-slate-50 border">
+                          <select x-model="selectedMemberId" x-init="$nextTick(() => $el.value = selectedMemberId)"
+                            aria-label="Completed by" class="field field-sm">
+                            <option value="">Who?</option>
+                            <template x-for="member in members" :key="member.id">
+                              <option :value="String(member.id)" x-text="member.name"></option>
+                            </template>
+                          </select>
+                          <button @click="showDatePicker = !showDatePicker" class="icon-btn" :aria-expanded="showDatePicker"
+                            :class="customCompletionDate && 'bg-blue-100 text-brand-dark'" aria-label="Set custom date"
+                            title="Set custom date"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></button>
+                          <input x-show="showDatePicker" type="date" x-model="customCompletionDate" aria-label="Completion date"
+                            :max="new Date().toISOString().split('T')[0]" class="field field-sm">
+                          <div class="flex gap-2 ml-auto">
+                            <button @click="completingTaskId = null; selectedMemberId = ''; showDatePicker = false; customCompletionDate = ''" class="btn btn-secondary">Cancel</button>
+                            <button @click="completeTask(task.id)" class="btn bg-green-700 text-white hover:bg-green-800">Confirm</button>
                           </div>
-                        </template>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <template x-if="completingTaskId !== task.id">
-                          <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
-                            <button
-                              @click="completingTaskId = task.id; selectedMemberId = task.assigned_member_id ? String(task.assigned_member_id) : ''; showDatePicker = false; customCompletionDate = ''"
-                              class="bg-green-600 text-white p-2 rounded-lg hover:bg-green-700 transition-colors"
-                              aria-label="Mark done" title="Mark Done">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M5 13l4 4L19 7"></path>
-                              </svg>
-                            </button>
-                            <button @click="editTask(task)" aria-label="Edit task"
-                              class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              title="Edit">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                                </path>
-                              </svg>
-                            </button>
-                            <button @click="deleteTask(task.id)" aria-label="Delete task"
-                              class="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
-                              title="Delete">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                </path>
-                              </svg>
-                            </button>
-                          </div>
-                        </template>
-                        <template x-if="completingTaskId === task.id">
-                          <div class="flex flex-wrap items-center gap-2">
-                            <select x-model="selectedMemberId" x-init="$nextTick(() => $el.value = selectedMemberId)"
-                              class="px-2 py-1.5 border border-slate-300 rounded-lg text-sm">
-                              <option value="">Who?</option>
-                              <template x-for="member in members" :key="member.id">
-                                <option :value="String(member.id)" x-text="member.name"></option>
-                              </template>
-                            </select>
-                            <button @click="showDatePicker = !showDatePicker" class="p-1.5 rounded-lg transition-colors"
-                              :class="customCompletionDate ? 'bg-blue-100 text-blue-600' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'"
-                              title="Set custom date">
-                              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                                </path>
-                              </svg>
-                            </button>
-                            <input x-show="showDatePicker" type="date" x-model="customCompletionDate"
-                              :max="new Date().toISOString().split('T')[0]"
-                              class="px-2 py-1.5 border border-slate-300 rounded-lg text-sm">
-                            <button @click="completeTask(task.id)"
-                              class="bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
-                              Confirm
-                            </button>
-                            <button
-                              @click="completingTaskId = null; selectedMemberId = ''; showDatePicker = false; customCompletionDate = ''"
-                              class="bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors">
-                              Cancel
-                            </button>
-                          </div>
-                        </template>
-                      </div>
-                    </div>
+                        </div>
+                      </template>
+                    </li>
                   </template>
-                </div>
-              </div>
+                </ul>
+              </section>
             </template>
           </div>
 
-          <!-- Task List - Flat View -->
-          <div class="space-y-2" x-show="!groupByCategory && filteredTasks.length > 0">
-            <template x-for="task in filteredTasks" :key="task.id">
-              <div class="bg-white rounded-lg shadow-sm border p-3 flex items-start md:items-center gap-3" :class="{
-                  'border-l-4 border-l-green-500': task.status === 'done',
-                  'border-l-4 border-l-yellow-500': task.status === 'pending',
-                  'border-l-4 border-l-red-500': task.status === 'overdue'
-                }">
-                <div class="flex-1">
-                  <div class="font-semibold text-slate-900">
-                    <span x-text="task.name"></span>
-                    <span x-show="task.assigned_member_name" class="font-normal text-slate-500"
-                      x-text="'(' + task.assigned_member_name + ')'"></span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-3 mt-1 text-sm text-slate-500">
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium" :class="{
-                        'bg-green-50 text-green-700': task.status === 'done',
-                        'bg-yellow-50 text-yellow-700': task.status === 'pending',
-                        'bg-red-50 text-red-700': task.status === 'overdue'
-                      }">
-                      <svg x-show="task.status === 'done'" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clip-rule="evenodd" />
-                      </svg>
-                      <svg x-show="task.status === 'pending'" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
-                          clip-rule="evenodd" />
-                      </svg>
-                      <svg x-show="task.status === 'overdue'" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                          d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                          clip-rule="evenodd" />
-                      </svg>
-                      <span x-text="getStatusText(task)"></span>
-                    </span>
-                    <span x-show="task.category_name" class="text-xs px-2 py-0.5 rounded"
-                      :style="{ backgroundColor: (task.category_color || '#6b7280') + '20', borderLeft: '3px solid ' + (task.category_color || '#6b7280') }"
-                      x-text="task.category_name"></span>
-                    <span x-show="task.is_recurring" class="text-xs"
-                      x-text="recurrenceText(task)"></span>
-                    <span x-show="!task.is_recurring && task.due_date" class="text-xs">Due: <span
-                        x-text="formatDate(task.due_date)"></span></span>
-                    <span x-show="!task.is_recurring && !task.due_date" class="text-xs text-slate-400">One-time
-                      task</span>
-                  </div>
-                  <div x-show="task.notes" class="mt-2 pl-3 border-l-2 border-slate-200 text-sm text-slate-600 italic"
-                    x-text="task.notes"></div>
-                </div>
-                <!-- Status Preview (hidden on mobile) -->
-                <div class="hidden sm:flex flex-1 justify-start items-center gap-0.5" title="Status preview">
-                  <template x-for="day in get8DayPreview(task)" :key="day.day">
-                    <div class="w-4 h-4 rounded-sm flex items-center justify-center text-[9px] font-bold text-white/90"
-                      :class="{
-                        'bg-green-500': day.status === 'done',
-                        'bg-yellow-400': day.status === 'pending',
-                        'bg-red-500': day.status === 'overdue',
-                        'ring-1 ring-offset-1 ring-slate-500': day.isToday
-                      }" x-text="day.weekday">
-                    </div>
-                  </template>
-                </div>
-                <div class="flex items-center gap-2">
-                  <template x-if="completingTaskId !== task.id">
-                    <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
-                      <button
-                        @click="completingTaskId = task.id; selectedMemberId = task.assigned_member_id ? String(task.assigned_member_id) : ''; showDatePicker = false; customCompletionDate = ''"
-                        class="bg-green-600 text-white p-2 rounded-lg hover:bg-green-700 transition-colors"
-                        aria-label="Mark done" title="Mark Done">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7">
-                          </path>
-                        </svg>
-                      </button>
-                      <button @click="editTask(task)" aria-label="Edit task"
-                        class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        title="Edit">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                          </path>
-                        </svg>
-                      </button>
-                      <button @click="deleteTask(task.id)" aria-label="Delete task"
-                        class="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500"
-                        title="Delete">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                          </path>
-                        </svg>
-                      </button>
-                    </div>
-                  </template>
-                  <template x-if="completingTaskId === task.id">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <select x-model="selectedMemberId" x-init="$nextTick(() => $el.value = selectedMemberId)"
-                        class="px-2 py-1.5 border border-slate-300 rounded-lg text-sm">
-                        <option value="">Who?</option>
-                        <template x-for="member in members" :key="member.id">
-                          <option :value="String(member.id)" x-text="member.name"></option>
-                        </template>
-                      </select>
-                      <button @click="showDatePicker = !showDatePicker" class="p-1.5 rounded-lg transition-colors"
-                        :class="customCompletionDate ? 'bg-blue-100 text-blue-600' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'"
-                        title="Set custom date">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                          </path>
-                        </svg>
-                      </button>
-                      <input x-show="showDatePicker" type="date" x-model="customCompletionDate"
-                        :max="new Date().toISOString().split('T')[0]"
-                        class="px-2 py-1.5 border border-slate-300 rounded-lg text-sm">
-                      <button @click="completeTask(task.id)"
-                        class="bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
-                        Confirm
-                      </button>
-                      <button
-                        @click="completingTaskId = null; selectedMemberId = ''; showDatePicker = false; customCompletionDate = ''"
-                        class="bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors">
-                        Cancel
-                      </button>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </template>
-          </div>
-
-          <div x-show="filteredTasks.length === 0" class="bg-white rounded-lg shadow-sm border p-8 text-center">
-            <div class="text-3xl mb-3">📋</div>
-            <h3 class="text-base font-semibold text-slate-900 mb-1">No tasks found</h3>
-            <p class="text-slate-500 mb-4"
+          <div x-show="loaded && filteredTasks.length === 0" class="card px-6 py-14 text-center">
+            <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-list" /></svg></span>
+            <h3 class="card-title">No tasks found</h3>
+            <p class="mt-1 mb-5 text-sm text-slate-600"
               x-text="tasks.length === 0 ? 'Get started by creating your first task' : 'No tasks match your current filters'">
             </p>
             <template x-if="tasks.length === 0">
-              <button @click="openTaskModal()"
-                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
-                Create Your First Task
-              </button>
+              <button @click="openTaskModal()" class="btn btn-primary">Create Your First Task</button>
             </template>
             <template x-if="tasks.length > 0">
               <button @click="filterStatus = 'all'; filterCategory = 'all'; filterMember = 'all'"
-                class="text-blue-600 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 rounded px-2 py-1">
-                Clear All Filters
-              </button>
+                class="btn btn-secondary">Clear All Filters</button>
             </template>
           </div>
         </div>
@@ -448,328 +252,188 @@
 
       <!-- Settings Page -->
       <template x-if="currentPage === 'settings'">
-        <div class="space-y-6">
-          <h2 class="text-2xl font-bold text-slate-900">Settings</h2>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Categories Card -->
-            <div class="bg-white rounded-xl border border-slate-200 p-6">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-slate-900">Categories</h3>
-                <button @click="openCategoryModal()"
-                  class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-1">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                  </svg>
-                  Add
-                </button>
+        <div class="space-y-5">
+          <h2 class="page-title">Settings</h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <section class="card">
+              <div class="flex items-center justify-between pl-5 pr-4 py-3 border-b">
+                <h3 class="card-title">Categories</h3>
+                <button @click="openCategoryModal()" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add</button>
               </div>
+              <ul x-show="categories.length > 0" class="divide-y divide-slate-100 py-1">
+                <template x-for="cat in categories" :key="cat.id">
+                  <li class="flex items-center gap-3 pl-5 pr-3 py-2">
+                    <span class="w-3 h-3 rounded-full" :style="{ backgroundColor: cat.color }"></span>
+                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-slate-900" x-text="cat.name"></span>
+                    <span class="flex">
+                      <button @click="editCategory(cat)" class="icon-btn" :aria-label="'Edit ' + cat.name" title="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button>
+                      <button @click="deleteCategory(cat.id)" class="icon-btn icon-btn-danger" :aria-label="'Delete ' + cat.name"
+                        title="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
+                    </span>
+                  </li>
+                </template>
+              </ul>
+              <div x-show="loaded && categories.length === 0" class="px-5 py-10 text-center">
+                <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-tag" /></svg></span>
+                <p class="text-sm text-slate-600">No categories yet</p>
+              </div>
+            </section>
 
-              <div x-show="categories.length > 0" class="border border-slate-200 rounded-lg overflow-hidden">
-                <table class="w-full">
-                  <thead class="bg-slate-50 border-b">
-                    <tr>
-                      <th class="text-left p-3 font-medium text-slate-600 text-sm">Name</th>
-                      <th class="text-right p-3 font-medium text-slate-600 text-sm">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <template x-for="cat in categories" :key="cat.id">
-                      <tr class="border-b last:border-b-0 hover:bg-slate-50">
-                        <td class="p-3">
-                          <div class="flex items-center gap-2">
-                            <span class="w-3 h-3 rounded-full" :style="{ backgroundColor: cat.color }"></span>
-                            <span class="font-medium text-sm" x-text="cat.name"></span>
-                          </div>
-                        </td>
-                        <td class="p-3">
-                          <div class="flex justify-end gap-1">
-                            <button @click="editCategory(cat)"
-                              class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                                </path>
-                              </svg>
-                            </button>
-                            <button @click="deleteCategory(cat.id)"
-                              class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                </path>
-                              </svg>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    </template>
-                  </tbody>
-                </table>
+            <section class="card">
+              <div class="flex items-center justify-between pl-5 pr-4 py-3 border-b">
+                <h3 class="card-title">Members</h3>
+                <button @click="openMemberModal()" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>Add</button>
               </div>
-
-              <div x-show="categories.length === 0" class="text-center py-8">
-                <div class="text-3xl mb-2">🏠</div>
-                <p class="text-sm text-slate-500">No categories yet</p>
+              <ul x-show="members.length > 0" class="divide-y divide-slate-100 py-1">
+                <template x-for="member in members" :key="member.id">
+                  <li class="flex items-center gap-3 pl-5 pr-3 py-2">
+                    <span class="avatar w-7 h-7 text-xs" aria-hidden="true" x-text="member.name.charAt(0)"></span>
+                    <span class="flex-1 min-w-0 truncate text-sm font-medium text-slate-900" x-text="member.name"></span>
+                    <span class="flex">
+                      <button @click="editMember(member)" class="icon-btn" :aria-label="'Edit ' + member.name" title="Edit"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg></button>
+                      <button @click="deleteMember(member.id)" class="icon-btn icon-btn-danger" :aria-label="'Delete ' + member.name"
+                        title="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
+                    </span>
+                  </li>
+                </template>
+              </ul>
+              <div x-show="loaded && members.length === 0" class="px-5 py-10 text-center">
+                <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-users" /></svg></span>
+                <p class="text-sm text-slate-600">No members yet</p>
               </div>
-            </div>
-
-            <!-- Members Card -->
-            <div class="bg-white rounded-xl border border-slate-200 p-6">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-slate-900">Members</h3>
-                <button @click="openMemberModal()"
-                  class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center gap-1">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                  </svg>
-                  Add
-                </button>
-              </div>
-
-              <div x-show="members.length > 0" class="border border-slate-200 rounded-lg overflow-hidden">
-                <table class="w-full">
-                  <thead class="bg-slate-50 border-b">
-                    <tr>
-                      <th class="text-left p-3 font-medium text-slate-600 text-sm">Name</th>
-                      <th class="text-right p-3 font-medium text-slate-600 text-sm">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <template x-for="member in members" :key="member.id">
-                      <tr class="border-b last:border-b-0 hover:bg-slate-50">
-                        <td class="p-3 font-medium text-sm" x-text="member.name"></td>
-                        <td class="p-3">
-                          <div class="flex justify-end gap-1">
-                            <button @click="editMember(member)"
-                              class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded transition-colors">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                                </path>
-                              </svg>
-                            </button>
-                            <button @click="deleteMember(member.id)"
-                              class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
-                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                </path>
-                              </svg>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    </template>
-                  </tbody>
-                </table>
-              </div>
-
-              <div x-show="members.length === 0" class="text-center py-8">
-                <div class="text-3xl mb-2">👥</div>
-                <p class="text-sm text-slate-500">No members yet</p>
-              </div>
-            </div>
+            </section>
           </div>
         </div>
       </template>
 
       <!-- History Page -->
       <template x-if="currentPage === 'history'">
-        <div class="space-y-6" x-init="loadHistoryStats()">
-          <div class="flex items-center justify-between">
-            <h2 class="text-2xl font-bold text-slate-900">Completion History</h2>
-            <button @click="clearHistory()"
-              class="border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg font-medium transition-colors flex items-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                </path>
-              </svg>
-              Clear History
-            </button>
+        <div class="space-y-5" x-init="loadHistoryStats()">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="page-title">Completion History</h2>
+            <button @click="clearHistory()" class="btn btn-danger-outline"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg>Clear History</button>
           </div>
 
-          <!-- Task Health Section -->
-          <div class="space-y-6">
-            <!-- Task Health Chart -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4">Task Health: Target vs Actual Frequency</h3>
+          <!-- Task Health -->
+          <section class="card">
+            <div class="p-5">
+              <h3 class="card-title">Task Health</h3>
+              <p class="mt-0.5 mb-4 text-sm text-slate-500">How often each task should be done, and how often it is</p>
               <div x-show="historyStatsLoading" class="h-64 flex items-center justify-center">
-                <svg class="animate-spin h-6 w-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none"
-                  viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                  </path>
-                </svg>
+                <span class="w-6 h-6 rounded-full border-2 border-slate-200 border-t-brand animate-spin"></span>
               </div>
-              <div x-show="!historyStatsLoading && taskHealthStats.length > 0" class="h-64">
-                <canvas id="taskHealthChart"></canvas>
+              <div x-show="!historyStatsLoading && healthChartStats.length > 0"
+                :style="{ height: healthChartStats.length * 44 + 90 + 'px' }">
+                <canvas id="taskHealthChart" role="img" aria-label="Target and actual days between completions, per task"></canvas>
               </div>
-              <div x-show="!historyStatsLoading && taskHealthStats.length === 0"
-                class="h-64 flex flex-col items-center justify-center text-slate-500">
-                <svg class="w-12 h-12 mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
-                  </path>
-                </svg>
-                <p class="text-sm">No recurring task data yet</p>
+              <div x-show="!historyStatsLoading && healthChartStats.length === 0" class="h-64 flex flex-col items-center justify-center">
+                <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-chart" /></svg></span>
+                <p class="text-sm text-slate-600">No recurring task data yet</p>
               </div>
             </div>
 
-            <!-- Task Health Table -->
-            <div x-show="taskHealthStats.length > 0"
-              class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-              <div class="p-4 border-b border-slate-200 bg-slate-50">
-                <h3 class="text-lg font-semibold text-slate-900">Task Health Details</h3>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                  <thead>
-                    <tr class="bg-slate-50 border-b border-slate-200 text-sm font-medium text-slate-600">
-                      <th class="p-3">Task Name</th>
-                      <th class="p-3">Target Interval</th>
-                      <th class="p-3">Actual Average</th>
-                      <th class="p-3 whitespace-nowrap">Times Overdue</th>
-                      <th class="p-3 whitespace-nowrap">Max Days Overdue</th>
-                      <th class="p-3">Status</th>
+            <div x-show="taskHealthStats.length > 0" class="overflow-x-auto border-t">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b text-xs text-slate-600 whitespace-nowrap">
+                    <th class="py-2.5 pl-5 pr-3 font-medium">Task</th>
+                    <th class="py-2.5 px-3 font-medium">Status</th>
+                    <th class="hidden sm:table-cell py-2.5 px-3 font-medium text-right">Target interval</th>
+                    <th class="hidden sm:table-cell py-2.5 px-3 font-medium text-right">Actual average</th>
+                    <th class="hidden sm:table-cell py-2.5 px-3 font-medium text-right">Times overdue</th>
+                    <th class="hidden sm:table-cell py-2.5 pl-3 pr-5 font-medium text-right">Longest overdue</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <template x-for="stat in taskHealthStats" :key="stat.task_id">
+                    <tr class="text-slate-600 tabular-nums whitespace-nowrap">
+                      <td class="py-2.5 pl-5 pr-3 max-sm:whitespace-normal">
+                        <span class="font-medium text-slate-900" x-text="stat.task_name"></span>
+                        <span class="block sm:hidden mt-0.5 text-xs" x-text="healthSummary(stat)"></span>
+                      </td>
+                      <td class="py-2.5 px-3">
+                        <span x-show="stat.actual_average_days === null" class="badge bg-slate-100 text-slate-700">Not enough data</span>
+                        <span x-show="stat.actual_average_days !== null && stat.actual_average_days <= stat.target_interval_days"
+                          class="badge bg-green-50 text-green-800">Healthy</span>
+                        <span x-show="stat.actual_average_days !== null && stat.actual_average_days > stat.target_interval_days"
+                          class="badge bg-red-50 text-red-700">Needs attention</span>
+                      </td>
+                      <td class="hidden sm:table-cell py-2.5 px-3 text-right" x-text="formatDays(stat.target_interval_days)"></td>
+                      <td class="hidden sm:table-cell py-2.5 px-3 text-right"
+                        x-text="stat.actual_average_days === null ? '–' : formatDays(stat.actual_average_days)"></td>
+                      <td class="hidden sm:table-cell py-2.5 px-3 text-right" x-text="stat.overdue_count"></td>
+                      <td class="hidden sm:table-cell py-2.5 pl-3 pr-5 text-right"
+                        x-text="stat.longest_overdue_days === null ? '–' : formatDays(stat.longest_overdue_days)"></td>
                     </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100">
-                    <template x-for="stat in taskHealthStats" :key="stat.task_id">
-                      <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="p-3 font-medium text-slate-900" x-text="stat.task_name"></td>
-                        <td class="p-3 text-slate-600" x-text="stat.target_interval_days + ' days'"></td>
-                        <td class="p-3 text-slate-600">
-                          <span x-show="stat.actual_average_days !== null"
-                            x-text="stat.actual_average_days + ' days'"></span>
-                          <span x-show="stat.actual_average_days === null" class="text-slate-400 italic">Not enough
-                            data</span>
-                        </td>
-                        <td class="p-3 text-slate-600" x-text="stat.overdue_count"></td>
-                        <td class="p-3 text-slate-600">
-                          <span x-show="stat.longest_overdue_days !== null"
-                            x-text="stat.longest_overdue_days + ' days'"></span>
-                          <span x-show="stat.longest_overdue_days === null" class="text-slate-400 italic">-</span>
-                        </td>
-                        <td class="p-3">
-                          <span x-show="stat.actual_average_days === null"
-                            class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">Not
-                            enough data</span>
-                          <span
-                            x-show="stat.actual_average_days !== null && stat.actual_average_days <= stat.target_interval_days"
-                            class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700">Healthy</span>
-                          <span
-                            x-show="stat.actual_average_days !== null && stat.actual_average_days > stat.target_interval_days"
-                            class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700">Needs
-                            Attention</span>
-                        </td>
-                      </tr>
-                    </template>
-                  </tbody>
-                </table>
-              </div>
+                  </template>
+                </tbody>
+              </table>
             </div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section class="card p-5">
+              <h3 class="card-title">Weekly Trends</h3>
+              <p class="mt-0.5 mb-4 text-sm text-slate-500">Completions per week</p>
+              <div x-show="historyStatsLoading" class="h-64 flex items-center justify-center">
+                <span class="w-6 h-6 rounded-full border-2 border-slate-200 border-t-brand animate-spin"></span>
+              </div>
+              <div x-show="!historyStatsLoading && weeklyStats.some(s => s.count > 0)" class="h-64">
+                <canvas id="weeklyChart" role="img" aria-label="Weekly Trends"></canvas>
+              </div>
+              <div x-show="!historyStatsLoading && weeklyStats.every(s => s.count === 0)" class="h-64 flex flex-col items-center justify-center">
+                <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-chart" /></svg></span>
+                <p class="text-sm text-slate-600">No completion data yet</p>
+              </div>
+            </section>
+
+            <section class="card p-5">
+              <h3 class="card-title">Day of Week</h3>
+              <p class="mt-0.5 mb-4 text-sm text-slate-500">Completions by weekday</p>
+              <div x-show="historyStatsLoading" class="h-64 flex items-center justify-center">
+                <span class="w-6 h-6 rounded-full border-2 border-slate-200 border-t-brand animate-spin"></span>
+              </div>
+              <div x-show="!historyStatsLoading && dayOfWeekStats.some(s => s.count > 0)" class="h-64">
+                <canvas id="dayOfWeekChart" role="img" aria-label="Day of Week"></canvas>
+              </div>
+              <div x-show="!historyStatsLoading && dayOfWeekStats.every(s => s.count === 0)" class="h-64 flex flex-col items-center justify-center">
+                <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-chart" /></svg></span>
+                <p class="text-sm text-slate-600">No completion data yet</p>
+              </div>
+            </section>
           </div>
 
-          <!-- Charts Section (Weekly & Daily) -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Weekly Trends Chart -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4">Weekly Trends</h3>
-              <div x-show="historyStatsLoading" class="h-64 flex items-center justify-center">
-                <svg class="animate-spin h-6 w-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none"
-                  viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                  </path>
-                </svg>
-              </div>
-              <div x-show="!historyStatsLoading && weeklyStats.length > 0 && weeklyStats.some(w => w.count > 0)"
-                class="h-64">
-                <canvas id="weeklyChart"></canvas>
-              </div>
-              <div x-show="!historyStatsLoading && (weeklyStats.length === 0 || weeklyStats.every(w => w.count === 0))"
-                class="h-64 flex flex-col items-center justify-center text-slate-500">
-                <svg class="w-12 h-12 mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
-                  </path>
-                </svg>
-                <p class="text-sm">No completion data yet</p>
-              </div>
-            </div>
-
-            <!-- Day of Week Distribution Chart -->
-            <div class="bg-white rounded-xl border border-slate-200 p-4">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4">Day of Week Distribution</h3>
-              <div x-show="historyStatsLoading" class="h-64 flex items-center justify-center">
-                <svg class="animate-spin h-6 w-6 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none"
-                  viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                  </path>
-                </svg>
-              </div>
-              <div x-show="!historyStatsLoading && dayOfWeekStats.length > 0 && dayOfWeekStats.some(d => d.count > 0)"
-                class="h-64">
-                <canvas id="dayOfWeekChart"></canvas>
-              </div>
-              <div
-                x-show="!historyStatsLoading && (dayOfWeekStats.length === 0 || dayOfWeekStats.every(d => d.count === 0))"
-                class="h-64 flex flex-col items-center justify-center text-slate-500">
-                <svg class="w-12 h-12 mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
-                  </path>
-                </svg>
-                <p class="text-sm">No completion data yet</p>
-              </div>
-            </div>
-          </div>
-
-          <div x-show="history.length > 0" class="space-y-3">
-            <template x-for="item in history" :key="item.id">
-              <div class="bg-white rounded-xl shadow-sm border border-l-4 border-l-green-500 p-4">
-                <div class="flex items-start gap-3">
-                  <svg class="w-5 h-5 text-green-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                  <div class="flex-1">
-                    <div class="font-medium text-slate-900">
+          <section x-show="history.length > 0" class="card">
+            <h3 class="card-title px-5 py-4 border-b">Completed Tasks</h3>
+            <ul class="divide-y divide-slate-100">
+              <template x-for="item in visibleHistory" :key="item.id">
+                <li class="flex items-start gap-3 pl-5 pr-3 py-2.5">
+                  <span class="flex items-center justify-center shrink-0 w-6 h-6 mt-1.5 rounded-full bg-green-100 text-green-700">
+                    <svg class="icon w-3.5 h-3.5" aria-hidden="true"><use href="#i-check" /></svg>
+                  </span>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-medium wrap-anywhere">
                       <span x-text="item.task_name"></span>
-                      <span x-show="!item.is_recurring"
-                        class="ml-1 text-xs font-normal text-slate-400">(one-time)</span>
+                      <span x-show="!item.is_recurring" class="ml-1 text-xs font-normal text-slate-500">One-time</span>
                     </div>
-                    <div class="flex flex-wrap gap-3 mt-1 text-sm text-slate-500">
-                      <span
-                        x-text="'Completed' + (item.completed_by_name ? ' by ' + item.completed_by_name : '')"></span>
-                      <span x-text="formatRelativeTime(item.completed_at)"></span>
-                    </div>
-                    <div x-show="item.notes" class="mt-2 text-sm text-slate-600 italic"
-                      x-text="`&quot;${item.notes}&quot;`"></div>
+                    <div class="text-xs text-slate-500"
+                      x-text="formatRelativeTime(item.completed_at) + (item.completed_by_name ? ' by ' + item.completed_by_name : '')"></div>
+                    <p x-show="item.notes" class="mt-1 text-sm text-slate-600 wrap-anywhere" x-text="item.notes"></p>
                   </div>
-                  <button @click="deleteHistoryItem(item.id)"
-                    class="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Delete">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                      </path>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </template>
-          </div>
+                  <button @click="deleteHistoryItem(item.id)" class="icon-btn icon-btn-danger" aria-label="Delete history entry"
+                    title="Delete"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg></button>
+                </li>
+              </template>
+            </ul>
+            <div x-show="visibleHistory.length < history.length" class="p-3 border-t text-center">
+              <button @click="showAllHistory = true" class="btn btn-secondary" x-text="'Show all ' + history.length"></button>
+            </div>
+          </section>
 
-          <div x-show="history.length === 0" class="bg-white rounded-xl shadow-sm border p-12 text-center">
-            <div class="text-4xl mb-4">📜</div>
-            <h3 class="text-lg font-semibold text-slate-900 mb-2">No history yet</h3>
-            <p class="text-slate-500">When you mark tasks as done, they'll appear here.</p>
+          <div x-show="loaded && history.length === 0" class="card px-6 py-14 text-center">
+            <span class="empty-icon"><svg class="icon w-6 h-6" aria-hidden="true"><use href="#i-clock" /></svg></span>
+            <h3 class="card-title">No history yet</h3>
+            <p class="mt-1 text-sm text-slate-600">When you mark tasks as done, they'll appear here.</p>
           </div>
         </div>
       </template>
@@ -778,45 +442,26 @@
       <div x-show="toast.show" x-transition:enter="transition ease-out duration-300"
         x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 translate-y-2"
-        class="fixed bottom-4 right-4 px-4 py-3 rounded-lg shadow-lg z-50 flex items-center gap-2"
-        :class="toast.type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'">
-        <svg x-show="toast.type === 'success'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <svg x-show="toast.type === 'error'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
+        x-transition:leave-end="opacity-0 translate-y-2" role="status"
+        class="fixed bottom-4 inset-x-4 sm:left-auto z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-sm font-medium">
+        <svg x-show="toast.type === 'success'" class="icon w-5 h-5 text-green-400" aria-hidden="true"><use href="#i-check" /></svg>
+        <svg x-show="toast.type === 'error'" class="icon w-5 h-5 text-red-400" aria-hidden="true"><use href="#i-alert" /></svg>
         <span x-text="toast.message"></span>
       </div>
 
       <!-- Loading Indicator -->
-      <div x-show="loading" x-transition
-        class="fixed top-16 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg z-50 flex items-center gap-2">
-        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-          </path>
-        </svg>
+      <div x-show="loading" x-transition.opacity.delay.200ms
+        class="fixed top-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg border bg-white shadow-md text-sm text-slate-600">
+        <span class="w-4 h-4 rounded-full border-2 border-slate-200 border-t-brand animate-spin"></span>
         <span x-text="loadingMessage"></span>
       </div>
 
       <!-- Global Error Message -->
-      <div x-show="errorMessage" x-transition
-        class="fixed top-16 left-1/2 -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg z-50 flex items-center gap-2">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <span x-text="errorMessage"></span>
-        <button @click="errorMessage = ''" class="ml-2 hover:bg-red-700 rounded p-1">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+      <div x-show="errorMessage" x-transition role="alert"
+        class="fixed top-20 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 flex items-center gap-2.5 pl-4 pr-2 py-2 rounded-xl border border-red-200 bg-red-50 text-red-800 text-sm font-medium shadow-lg">
+        <svg class="icon w-5 h-5" aria-hidden="true"><use href="#i-alert" /></svg>
+        <span class="flex-1" x-text="errorMessage"></span>
+        <button @click="errorMessage = ''" aria-label="Dismiss" class="p-2 rounded-lg hover:bg-red-100"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
       </div>
     </main>
 
@@ -825,41 +470,36 @@
       aria-modal="true" aria-labelledby="task-modal-title" x-transition:enter="transition ease-out duration-200"
       x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
       x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100"
-      x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      x-transition:leave-end="opacity-0" class="modal-backdrop"
       x-data="{ pressedOnSelf: false }" @mousedown="pressedOnSelf = ($event.target === $el)"
       @click="pressedOnSelf && (showTaskModal = false)">
       <div @click.stop x-show="showTaskModal" x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100"
-        x-transition:leave-end="opacity-0 scale-95" class="bg-white rounded-xl shadow-xl w-full max-w-md flex flex-col"
-        style="max-height: calc(100vh - 2rem);">
-        <div class="flex items-center justify-between p-4 border-b shrink-0">
-          <h3 id="task-modal-title" class="text-lg font-semibold" x-text="editingTaskId ? 'Edit Task' : 'New Task'">
+        x-transition:leave-end="opacity-0 scale-95" class="modal-panel">
+        <div class="modal-header">
+          <h3 id="task-modal-title" class="card-title" x-text="editingTaskId ? 'Edit Task' : 'New Task'">
           </h3>
           <button @click="showTaskModal = false" aria-label="Close modal"
-            class="text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
+            class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="saveTask()" class="p-4 space-y-4" style="overflow-y: auto;">
+        <form @submit.prevent="saveTask()" class="modal-body">
           <div>
-            <label for="task-name" class="block text-sm font-medium text-slate-700 mb-1">Task Name *</label>
+            <label for="task-name" class="label">Task Name *</label>
             <input id="task-name" type="text" x-model="taskForm.name" required
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              class="field"
               placeholder="e.g., Vacuum the living room">
           </div>
           <div class="flex items-center gap-2">
             <input id="task-recurring" type="checkbox" x-model="taskForm.is_recurring"
-              class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              class="w-4 h-4 accent-brand">
             <label for="task-recurring" class="text-sm font-medium text-slate-700">Recurring task</label>
           </div>
           <div x-show="taskForm.is_recurring" class="space-y-3">
             <div>
-              <label for="task-recurrence-type" class="block text-sm font-medium text-slate-700 mb-1">Recurrence</label>
+              <label for="task-recurrence-type" class="label">Recurrence</label>
               <select id="task-recurrence-type" x-model="taskForm.recurrence_type"
-                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                class="field">
                 <option value="interval">Every N days</option>
                 <option value="weekly">Weekly (on a weekday)</option>
                 <option value="monthly">Monthly (on a day)</option>
@@ -867,24 +507,24 @@
             </div>
 
             <div x-show="taskForm.recurrence_type === 'interval'">
-              <label for="task-interval" class="block text-sm font-medium text-slate-700 mb-1">Repeat Every (days)
+              <label for="task-interval" class="label">Repeat Every (days)
                 *</label>
               <input id="task-interval" type="number" x-model.number="taskForm.interval_days"
                 :required="taskForm.is_recurring && taskForm.recurrence_type === 'interval'" min="1"
-                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                class="field">
             </div>
 
             <div x-show="taskForm.recurrence_type === 'weekly'" class="space-y-3">
               <div>
-                <label for="task-interval-weeks" class="block text-sm font-medium text-slate-700 mb-1">Every N
+                <label for="task-interval-weeks" class="label">Every N
                   week(s)</label>
                 <input id="task-interval-weeks" type="number" x-model.number="taskForm.interval_days" min="1"
-                  class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  class="field">
               </div>
               <div>
-                <label for="task-weekday" class="block text-sm font-medium text-slate-700 mb-1">On weekday</label>
+                <label for="task-weekday" class="label">On weekday</label>
                 <select id="task-weekday" x-model.number="taskForm.recurrence_day"
-                  class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  class="field">
                   <option value="0">Sunday</option>
                   <option value="1">Monday</option>
                   <option value="2">Tuesday</option>
@@ -898,28 +538,28 @@
 
             <div x-show="taskForm.recurrence_type === 'monthly'" class="space-y-3">
               <div>
-                <label for="task-interval-months" class="block text-sm font-medium text-slate-700 mb-1">Every N
+                <label for="task-interval-months" class="label">Every N
                   month(s)</label>
                 <input id="task-interval-months" type="number" x-model.number="taskForm.interval_days" min="1"
-                  class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  class="field">
               </div>
               <div>
-                <label for="task-day-of-month" class="block text-sm font-medium text-slate-700 mb-1">On day of
+                <label for="task-day-of-month" class="label">On day of
                   month</label>
                 <input id="task-day-of-month" type="number" x-model.number="taskForm.recurrence_day" min="1" max="31"
-                  class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                  class="field">
               </div>
             </div>
           </div>
           <div x-show="!taskForm.is_recurring">
-            <label for="task-due-date" class="block text-sm font-medium text-slate-700 mb-1">Due Date (optional)</label>
+            <label for="task-due-date" class="label">Due Date (optional)</label>
             <input id="task-due-date" type="date" x-model="taskForm.due_date"
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              class="field">
           </div>
           <div>
-            <label for="task-category" class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+            <label for="task-category" class="label">Category</label>
             <select id="task-category" x-model="taskForm.category_id"
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              class="field">
               <option value="">No category</option>
               <template x-for="cat in categories" :key="cat.id">
                 <option :value="cat.id" x-text="cat.name"></option>
@@ -927,9 +567,9 @@
             </select>
           </div>
           <div>
-            <label for="task-assignee" class="block text-sm font-medium text-slate-700 mb-1">Assign To</label>
+            <label for="task-assignee" class="label">Assign To</label>
             <select id="task-assignee" x-model="taskForm.assigned_member_id"
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              class="field">
               <option value="">Anyone</option>
               <template x-for="member in members" :key="member.id">
                 <option :value="member.id" x-text="member.name"></option>
@@ -937,16 +577,16 @@
             </select>
           </div>
           <div>
-            <label for="task-notes" class="block text-sm font-medium text-slate-700 mb-1">Notes</label>
+            <label for="task-notes" class="label">Notes</label>
             <textarea id="task-notes" x-model="taskForm.notes" rows="3"
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              class="field"
               placeholder="Optional details..."></textarea>
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showTaskModal = false"
-              class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">Cancel</button>
+              class="btn btn-secondary">Cancel</button>
             <button type="submit"
-              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="btn btn-primary"
               x-text="editingTaskId ? 'Save Changes' : 'Create Task'"></button>
           </div>
         </form>
@@ -959,35 +599,30 @@
       aria-labelledby="postpone-modal-title" x-transition:enter="transition ease-out duration-200"
       x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
       x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100"
-      x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      x-transition:leave-end="opacity-0" class="modal-backdrop"
       x-data="{ pressedOnSelf: false }" @mousedown="pressedOnSelf = ($event.target === $el)"
       @click="pressedOnSelf && (showPostponeModal = false)">
       <div @click.stop x-show="showPostponeModal" x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100"
-        x-transition:leave-end="opacity-0 scale-95" class="bg-white rounded-xl shadow-xl w-full max-w-md flex flex-col"
-        style="max-height: calc(100vh - 2rem);">
-        <div class="flex items-center justify-between p-4 border-b shrink-0">
-          <h3 id="postpone-modal-title" class="text-lg font-semibold">Postpone all tasks</h3>
+        x-transition:leave-end="opacity-0 scale-95" class="modal-panel">
+        <div class="modal-header">
+          <h3 id="postpone-modal-title" class="card-title">Postpone all tasks</h3>
           <button @click="showPostponeModal = false" aria-label="Close modal"
-            class="text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
+            class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="postponeAllTasks()" class="p-4 space-y-4" style="overflow-y: auto;">
+        <form @submit.prevent="postponeAllTasks()" class="modal-body">
           <div>
-            <label for="postpone-days" class="block text-sm font-medium text-slate-700 mb-1">Days to postpone</label>
+            <label for="postpone-days" class="label">Days to postpone</label>
             <input id="postpone-days" type="number" x-model.number="postponeDays" required min="1"
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              class="field">
             <p class="mt-1.5 text-sm text-slate-500">Move every recurring task's due date forward by this many days.</p>
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showPostponeModal = false"
-              class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">Cancel</button>
+              class="btn btn-secondary">Cancel</button>
             <button type="submit"
-              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">Postpone</button>
+              class="btn btn-primary">Postpone</button>
           </div>
         </form>
       </div>
@@ -999,47 +634,43 @@
       x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0"
       x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150"
       x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-      class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" x-data="{ pressedOnSelf: false }"
+      class="modal-backdrop" x-data="{ pressedOnSelf: false }"
       @mousedown="pressedOnSelf = ($event.target === $el)" @click="pressedOnSelf && (showCategoryModal = false)">
       <div @click.stop x-show="showCategoryModal" x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100"
-        x-transition:leave-end="opacity-0 scale-95" class="bg-white rounded-xl shadow-xl w-full max-w-md">
-        <div class="flex items-center justify-between p-4 border-b">
-          <h3 id="category-modal-title" class="text-lg font-semibold"
+        x-transition:leave-end="opacity-0 scale-95" class="modal-panel">
+        <div class="modal-header">
+          <h3 id="category-modal-title" class="card-title"
             x-text="editingCategoryId ? 'Edit Category' : 'Add Category'"></h3>
           <button @click="showCategoryModal = false" aria-label="Close modal"
-            class="text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
+            class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="saveCategory()" class="p-4 space-y-4">
+        <form @submit.prevent="saveCategory()" class="modal-body">
           <div>
-            <label for="category-name" class="block text-sm font-medium text-slate-700 mb-1">Name *</label>
+            <label for="category-name" class="label">Name *</label>
             <input id="category-name" type="text" x-model="categoryForm.name" required
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              class="field"
               placeholder="e.g., Kitchen, Bathroom">
           </div>
           <div>
-            <label id="color-label" class="block text-sm font-medium text-slate-700 mb-1">Color</label>
-            <div class="flex flex-wrap gap-2 mb-2" role="radiogroup" aria-labelledby="color-label">
+            <label id="color-label" class="label">Color</label>
+            <div class="grid grid-cols-9 gap-2 mb-3" role="radiogroup" aria-labelledby="color-label">
               <template x-for="c in presetColors" :key="c">
                 <button type="button" @click="categoryForm.color = c" :aria-pressed="categoryForm.color === c"
                   :aria-label="'Select color ' + c"
-                  class="w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                  :style="{ backgroundColor: c, borderColor: categoryForm.color === c ? '#1e293b' : 'transparent' }"></button>
+                  class="w-full max-w-8 aspect-square rounded-full transition-transform hover:scale-110"
+                  :style="{ backgroundColor: c, boxShadow: categoryForm.color === c ? '0 0 0 2px #fff, 0 0 0 4px #1e293b' : 'none' }"></button>
               </template>
             </div>
             <input type="color" x-model="categoryForm.color" aria-label="Custom color picker"
-              class="w-full h-10 rounded border cursor-pointer">
+              class="w-full h-10 p-1 bg-white rounded-lg border border-slate-300 cursor-pointer">
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showCategoryModal = false"
-              class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">Cancel</button>
+              class="btn btn-secondary">Cancel</button>
             <button type="submit"
-              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="btn btn-primary"
               x-text="editingCategoryId ? 'Save Changes' : 'Create Category'"></button>
           </div>
         </form>
@@ -1051,35 +682,31 @@
       aria-modal="true" aria-labelledby="member-modal-title" x-transition:enter="transition ease-out duration-200"
       x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
       x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100"
-      x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      x-transition:leave-end="opacity-0" class="modal-backdrop"
       x-data="{ pressedOnSelf: false }" @mousedown="pressedOnSelf = ($event.target === $el)"
       @click="pressedOnSelf && (showMemberModal = false)">
       <div @click.stop x-show="showMemberModal" x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100"
-        x-transition:leave-end="opacity-0 scale-95" class="bg-white rounded-xl shadow-xl w-full max-w-md">
-        <div class="flex items-center justify-between p-4 border-b">
-          <h3 id="member-modal-title" class="text-lg font-semibold"
+        x-transition:leave-end="opacity-0 scale-95" class="modal-panel">
+        <div class="modal-header">
+          <h3 id="member-modal-title" class="card-title"
             x-text="editingMemberId ? 'Edit Member' : 'Add Member'"></h3>
           <button @click="showMemberModal = false" aria-label="Close modal"
-            class="text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
+            class="icon-btn"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
         </div>
-        <form @submit.prevent="saveMember()" class="p-4 space-y-4">
+        <form @submit.prevent="saveMember()" class="modal-body">
           <div>
-            <label for="member-name" class="block text-sm font-medium text-slate-700 mb-1">Name *</label>
+            <label for="member-name" class="label">Name *</label>
             <input id="member-name" type="text" x-model="memberForm.name" required
-              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              class="field"
               placeholder="e.g., John">
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" @click="showMemberModal = false"
-              class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">Cancel</button>
+              class="btn btn-secondary">Cancel</button>
             <button type="submit"
-              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="btn btn-primary"
               x-text="editingMemberId ? 'Save Changes' : 'Add Member'"></button>
           </div>
         </form>
@@ -1092,20 +719,16 @@
       aria-describedby="confirm-modal-description" x-transition:enter="transition ease-out duration-200"
       x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
       x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100"
-      x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+      x-transition:leave-end="opacity-0" class="modal-backdrop"
       @click="handleConfirm(false)">
       <div @click.stop x-show="confirmModal.show" x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
         x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100"
-        x-transition:leave-end="opacity-0 scale-95" class="bg-white rounded-xl shadow-xl w-full max-w-sm">
+        x-transition:leave-end="opacity-0 scale-95" class="modal-panel max-w-sm">
         <div class="p-6">
           <div class="flex items-center gap-4">
             <div class="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
-              <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
-                </path>
-              </svg>
+              <svg class="icon w-6 h-6 text-red-600" aria-hidden="true"><use href="#i-warning" /></svg>
             </div>
             <div>
               <h3 id="confirm-modal-title" class="text-lg font-semibold text-slate-900" x-text="confirmModal.title">
@@ -1115,11 +738,11 @@
           </div>
           <div class="mt-6 flex justify-end gap-3">
             <button type="button" @click="handleConfirm(false)"
-              class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500">
+              class="btn btn-secondary">
               Cancel
             </button>
             <button type="button" @click="handleConfirm(true)"
-              class="px-4 py-2 text-white rounded-lg transition-colors focus:outline-none focus:ring-2"
+              class="btn text-white"
               :class="confirmModal.confirmClass" x-text="confirmModal.confirmText">
             </button>
           </div>
