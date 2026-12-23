@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "bun run build:assets && bun run css:watch & bun run --hot server/index.ts",
     "start": "bun run build:assets && bun run css:build && bun run server/index.ts",
-    "build": "bun run build:assets && bun run css:build && bun build --compile --minify server/index.ts --outfile dist/server",
+    "build": "bun run build:assets && bun run css:build && bun compile --trim --minify server/main.ts --outfile dist/server",
     "build:assets": "cp node_modules/alpinejs/dist/cdn.min.js public/alpine.js && cp node_modules/canvas-confetti/dist/confetti.browser.js public/confetti.js",
     "css:build": "bunx @tailwindcss/cli -i src/styles.css -o public/styles.css --minify",
     "css:watch": "bunx @tailwindcss/cli -i src/styles.css -o public/styles.css --watch",

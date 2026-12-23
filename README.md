@@ -62,6 +62,8 @@ docker run -p 3000:3000 -v ./data:/app/data home-todo-planner
 docker run -p 3000:3000 -v todo-data:/app/data home-todo-planner
 ```
 
+The image is distroless and has no shell, so `docker exec ... sh` doesn't work. Its health check is built in: remove any `healthcheck` that calls `curl` from your own compose file or Portainer stack.
+
 ### Docker Compose
 
 ```bash

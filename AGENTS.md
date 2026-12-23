@@ -21,6 +21,7 @@ This is a task management app with recurring tasks.
 **Structure:**
 
 - `server/index.ts` - Hono API routes (thin routing layer)
+- `server/main.ts` - Entry point of the compiled executable; `server healthcheck` probes a running server
 - `server/db.ts` - SQLite schema initialization
 - `server/types.ts` - Shared TypeScript type definitions
 - `server/config.ts` - Environment configuration (MAIN_USER, PORT)
@@ -62,6 +63,8 @@ docker build -t erannave/home-todo-planner:v1.0.0 -t erannave/home-todo-planner:
 docker push erannave/home-todo-planner:v1.0.0
 docker push erannave/home-todo-planner:latest
 ```
+
+The image is distroless: it has no shell, `curl` or Bun, only the executable from `bun compile --trim` and `public/`. `--trim` removes the Bun and Node.js APIs the code never uses, and `bun test` can't detect a wrongly removed one. After upgrading Bun or a dependency, test the built image.
 
 ### Running with Docker Compose
 
