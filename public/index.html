@@ -172,14 +172,15 @@
                     <li class="px-3 py-3 sm:px-4">
                       <div class="flex items-start gap-3">
                         <button
-                          @click="completingTaskId = task.id; selectedMemberId = task.assigned_member_id ? String(task.assigned_member_id) : ''; showDatePicker = false; customCompletionDate = ''"
+                          @click="completingTaskId === task.id ? saveOnce(() => completeTask(task.id)) : startCompleting(task)"
                           class="flex items-center justify-center shrink-0 w-9 h-9 rounded-full border-2 transition-colors hover:bg-green-600 hover:border-green-600 hover:text-white"
-                          :class="{
+                          :class="completingTaskId === task.id ? 'border-success bg-success text-white' : {
                             'border-green-100 bg-green-100 text-green-700': task.status === 'done',
                             'border-slate-300 bg-surface text-slate-400': task.status === 'upcoming',
                             'border-amber-400 bg-surface text-slate-400': task.status === 'pending',
                             'border-red-400 bg-surface text-slate-400': task.status === 'overdue'
-                          }" aria-label="Mark done" title="Mark done"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></button>
+                          }" :aria-label="completingTaskId === task.id ? 'Confirm done' : 'Mark done'"
+                          :title="completingTaskId === task.id ? 'Confirm' : 'Mark done'"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></button>
 
                         <div class="flex-1 min-w-0">
                           <div class="font-medium wrap-anywhere" :class="task.status === 'done' ? 'text-slate-600' : 'text-slate-900'"
@@ -226,6 +227,8 @@
 
                       <template x-if="completingTaskId === task.id">
                         <div class="flex flex-wrap items-center gap-2 mt-3 p-2 sm:ml-12 rounded-lg bg-slate-50 border">
+                          <!-- First, so that it sits right under the check button, which confirms too -->
+                          <button @click="saveOnce(() => completeTask(task.id))" :disabled="saving" class="btn bg-success text-white hover:bg-success-dark">Confirm</button>
                           <select x-model="selectedMemberId" x-init="$nextTick(() => $el.value = selectedMemberId)"
                             aria-label="Completed by" class="field field-sm">
                             <option value="">Who?</option>
@@ -238,10 +241,7 @@
                             title="Set custom date"><svg class="icon" aria-hidden="true"><use href="#i-calendar" /></svg></button>
                           <input x-show="showDatePicker" type="date" x-model="customCompletionDate" aria-label="Completion date"
                             :max="new Date().toISOString().split('T')[0]" class="field field-sm">
-                          <div class="flex gap-2 ml-auto">
-                            <button @click="completingTaskId = null; selectedMemberId = ''; showDatePicker = false; customCompletionDate = ''" class="btn btn-secondary">Cancel</button>
-                            <button @click="saveOnce(() => completeTask(task.id))" :disabled="saving" class="btn bg-success text-white hover:bg-success-dark">Confirm</button>
-                          </div>
+                          <button @click="stopCompleting()" class="icon-btn ml-auto" aria-label="Cancel" title="Cancel"><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
                         </div>
                       </template>
                     </li>

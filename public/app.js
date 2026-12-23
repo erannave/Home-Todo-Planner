@@ -606,6 +606,19 @@ function app() {
       return this.formatShortDate(date);
     },
 
+    startCompleting(task) {
+      this.stopCompleting();
+      this.completingTaskId = task.id;
+      this.selectedMemberId = String(task.assigned_member_id ?? "");
+    },
+
+    stopCompleting() {
+      this.completingTaskId = null;
+      this.selectedMemberId = "";
+      this.customCompletionDate = "";
+      this.showDatePicker = false;
+    },
+
     async completeTask(id) {
       // The first click closes the form, so a late second one finds no task
       if (this.completingTaskId !== id) return;
@@ -634,10 +647,7 @@ function app() {
       } catch {
         this.showToast("Failed to complete task", "error");
       }
-      this.completingTaskId = null;
-      this.selectedMemberId = "";
-      this.customCompletionDate = "";
-      this.showDatePicker = false;
+      this.stopCompleting();
       await this.loadData();
     },
 
